@@ -1,0 +1,1 @@
+"""Sanger Query application package."""
