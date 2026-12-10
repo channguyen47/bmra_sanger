@@ -1,0 +1,12 @@
+[build-system]
+requires = ["hatchling>=1.25,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "bmra-core"
+version = "0.1.0"
+description = "Small shared configuration helpers for BMRA services"
+requires-python = ">=3.11"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/bmra_core"]

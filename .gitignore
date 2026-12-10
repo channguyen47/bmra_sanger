@@ -211,6 +211,7 @@ tempCodeRunnerFile.py
 # Ruff stuff:
 .ruff_cache/
 data/projects/
+data/raw/
 
 # PyPI configuration file
 .pypirc

@@ -1,0 +1,13 @@
+[build-system]
+requires = ["hatchling>=1.25,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "bmra-bio"
+version = "0.1.0"
+description = "Framework-independent sequence parsing and alignment"
+requires-python = ">=3.11"
+dependencies = ["biopython==1.88", "pydantic>=2,<3"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/bmra_bio"]

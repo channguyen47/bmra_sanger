@@ -1,0 +1,7 @@
+# Development defaults. Production must provide a dedicated config and storage root.
+projects_dir: data/projects
+host: 127.0.0.1
+port: 8102
+allowed_cidrs: 127.0.0.0/8,::1/128
+cors_origins: ""
+serve_frontend: false

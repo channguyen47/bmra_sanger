@@ -1,0 +1,13 @@
+[build-system]
+requires = ["hatchling>=1.25,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "bmra-contracts"
+version = "0.1.0"
+description = "Versioned cross-application artifact identity contracts"
+requires-python = ">=3.11"
+dependencies = ["pydantic>=2,<3"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/bmra_contracts"]

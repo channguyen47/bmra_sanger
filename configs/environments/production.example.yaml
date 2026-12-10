@@ -1,0 +1,3 @@
+# Example only. Use an approved identity gateway and separate storage before restricted use.
+environment: production
+sanger_config: /etc/bmra/sanger/framework.yaml

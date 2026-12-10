@@ -1,0 +1,22 @@
+[Unit]
+Description=BMRA Sanger API
+After=network.target
+
+[Service]
+Type=simple
+User=bmra-sanger
+Group=bmra-sanger
+WorkingDirectory=/opt/bmra/apps/sanger/current/backend
+Environment=BMRA_SANGER_CONFIG=/etc/bmra/sanger/framework.yaml
+ExecStart=/opt/bmra/apps/sanger/current/backend/.venv/bin/uvicorn bmra_sanger.main:app --host 127.0.0.1 --port 8102
+Restart=on-failure
+RestartSec=3
+UMask=0027
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/srv/bmra/data/sanger /var/lib/bmra/sanger
+
+[Install]
+WantedBy=multi-user.target
