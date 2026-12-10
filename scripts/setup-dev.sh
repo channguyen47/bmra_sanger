@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Local development and test environment only. Host installation uses deploy/linux/setup.sh.
 set -euo pipefail
 suite_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 python3 -m venv "${suite_root}/.venv"

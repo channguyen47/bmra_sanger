@@ -19,6 +19,7 @@ packages/
 configs/                 Suite registry and environment examples
 infrastructure/          Nginx and systemd templates; optional Docker placeholder
 scripts/                 Development setup and launch commands
+deploy/linux/            Host installer for the Sanger systemd service
 tests/                   HTTP integration and fixture policy
 docs/                    Implemented architecture and decision records
 config/framework.yaml    Preserved legacy configuration (not the new default)
@@ -28,7 +29,7 @@ data/raw/                 Existing tracked research fixtures; review classificat
 
 Each implemented Python package has its own `pyproject.toml` and can be built or released independently. The root `pyproject.toml` holds workspace tooling only. Existing Git history and project files remain in place.
 
-## Development setup
+## Local development and testing
 
 Requires Python 3.11 or newer. From the repository root:
 
@@ -37,7 +38,7 @@ bash scripts/setup-dev.sh
 .venv/bin/python -m pytest -q
 ```
 
-The setup script creates `.venv` and installs `bmra_core`, `bmra_bio`, `bmra_contracts` and `bmra_sanger` in editable mode. It needs access to the declared Python packages. HTTP integration tests bind a temporary local loopback port and use synthetic data.
+These scripts are local test tools. The setup script creates `.venv` and installs `bmra_core`, `bmra_bio`, `bmra_contracts` and `bmra_sanger` in editable mode. It needs access to the declared Python packages. HTTP integration tests bind a temporary local loopback port and use synthetic data.
 
 To start the **headless backend**:
 
@@ -86,7 +87,16 @@ The filesystem repository keeps the existing `source.<extension>` and `records.j
 
 ## Deployment and security
 
-The proposed single-host deployment is Nginx on internal HTTPS, a loopback-only Sanger API managed by systemd, and app-owned research storage. Examples are in [`infrastructure/`](infrastructure/). They have **not** been enabled on a host. The Nginx template requires an authentication gate configuration before it can load. Other applications will receive their own runtime, configuration and storage when implemented.
+On a Linux host running systemd, preview and install the Sanger backend with:
+
+```bash
+bash deploy/linux/setup.sh --dry-run
+sudo bash deploy/linux/setup.sh
+```
+
+The installer builds non-editable wheels into an isolated release under `/opt/bmra/apps/sanger/`, creates a dedicated service account, writes `/etc/bmra/sanger/framework.yaml` only if absent, and enables `bmra-sanger.service` at boot on `127.0.0.1:8102`. It copies legacy `data/projects/` to `/srv/bmra/data/sanger/projects/` only when the target is empty, verifies file checksums and leaves the source unchanged. Use `--skip-legacy-data` to start with empty storage. Repeated installs reuse an unchanged release and preserve existing config and data. See the [Linux deployment guide](deploy/linux/README.md) for verification and recovery commands.
+
+The frontend is included as static release files for an internal Nginx gateway; the installer does not enable Nginx. The [Nginx example](infrastructure/nginx/sanger.example.conf) requires a verified authentication gate. No host installation has been run from this workspace. Other applications will receive their own runtime, configuration and storage when implemented.
 
 The current Sanger backend retains a client-IP allowlist but has **no user authentication or project authorization**. Do not use it as a multiuser restricted-data service until verified identity, project permissions, HTTPS, audit, backups and restore testing are in place. Existing `data/raw/` files are tracked in Git; review their classification and repository access before wider distribution. Adding `data/raw/` to `.gitignore` prevents new files from being added accidentally but does not remove tracked files or Git history.
 

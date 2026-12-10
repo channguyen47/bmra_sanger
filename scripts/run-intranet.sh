@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Local backend test runner. The installed host service uses systemd.
 set -euo pipefail
 
 suite_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
