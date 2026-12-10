@@ -3,34 +3,34 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sequence Workspace</title>
+  <title>BMRA Workspace</title>
   <link rel="stylesheet" href="assets/style.css">
   <script src="config/api.js" defer></script>
   <script src="src/app.js" defer></script>
 </head>
 <body>
   <div class="shell">
-    <aside class="rail">
-      <a class="brand" href="#home"><span class="brand-mark">S</span><span>Sequence<br>Workspace</span></a>
+    <aside id="app-rail" class="rail">
+      <div class="rail-header"><a class="brand" href="#home" aria-label="BMRA Workspace home"><span class="brand-mark"><img src="assets/pctu-logo.png" alt=""></span><span class="brand-text">BMRA<br>Workspace</span></a><button id="toggle-menu" class="collapse-button rail-toggle" type="button" aria-controls="app-rail" aria-label="Collapse menu" aria-expanded="true" title="Collapse menu">‹</button></div>
       <div class="rail-label">MODULES</div>
-      <button class="nav-item active" data-page="home"><span class="nav-icon">⌂</span> Overview</button>
-      <button class="nav-item" data-page="sanger"><span class="nav-icon">≋</span> Sanger editor</button>
-      <div class="rail-bottom"><span class="status-dot"></span> Intranet workspace</div>
+      <button class="nav-item active" data-page="home" title="Overview"><span class="nav-icon">⌂</span><span class="nav-label">Overview</span></button>
+      <button class="nav-item" data-page="sanger" title="Sanger editor"><span class="nav-icon">≋</span><span class="nav-label">Sanger editor</span></button>
+      <div class="rail-bottom"><span class="status-dot"></span><span class="rail-bottom-text">Intranet workspace</span></div>
     </aside>
 
     <main class="main">
-      <header class="topbar"><span id="breadcrumb">Overview</span><span class="topbar-right">Linear DNA · Server projects</span></header>
+      <header class="topbar"><div class="topbar-start"><button id="mobile-menu-toggle" class="collapse-button mobile-menu-toggle" type="button" aria-controls="app-rail" aria-label="Open menu" aria-expanded="false" title="Open menu">☰</button><span id="breadcrumb">Overview</span></div><span class="topbar-right">Linear DNA · Server projects</span></header>
 
       <section id="home-page" class="page active">
         <div class="hero-eyebrow">DEPARTMENT TOOLS</div>
-        <h1>Sequence Workspace</h1>
+        <h1>BMRA Workspace</h1>
         <p class="lead">A focused place to inspect annotated DNA and compare Sanger reads against a reference.</p>
         <div class="module-grid">
           <button id="open-sanger" class="module-card">
             <span class="module-icon">≋</span>
             <span class="module-category">AVAILABLE MODULE</span>
             <strong>Sanger sequence editor</strong>
-            <span class="module-description">Import ApE, FASTA, ABI or sequence files. Review annotations and align up to three reads.</span>
+            <span class="module-description">Import ApE, FASTA, ABI or sequence files. Review chromatograms and align one read at a time.</span>
             <span class="module-link">Open module <span aria-hidden="true">↗</span></span>
           </button>
         </div>
@@ -38,22 +38,23 @@
 
       <section id="sanger-page" class="page">
         <div class="page-heading"><div><div class="hero-eyebrow">SEQUENCE ANALYSIS</div><h1>Sanger editor</h1><p class="lead">Import records, choose a reference, add features, and compare reads.</p></div></div>
-        <form id="import-form" class="import-form"><label>Project<input id="import-project" value="default" required pattern="[A-Za-z0-9][A-Za-z0-9._-]*" title="Letters, numbers, dots, dashes, or underscores"></label><label>File name / ID<input id="import-name" required pattern="[A-Za-z0-9][A-Za-z0-9._-]*" title="Letters, numbers, dots, dashes, or underscores" placeholder="Name for this import"></label><label>Sequence file<input id="file-input" type="file" required accept=".ape,.gb,.gbk,.fa,.fas,.fasta,.fna,.ab1,.seq"></label><button class="primary-button" type="submit">＋ Import file</button></form>
+        <form id="import-form" class="import-form"><label>Project<input id="import-project" value="default" required pattern="[A-Za-z0-9][A-Za-z0-9._-]*" title="Letters, numbers, dots, dashes, or underscores"></label><label>Sample folder ID<input id="import-name" required pattern="[A-Za-z0-9][A-Za-z0-9._-]*" title="Letters, numbers, dots, dashes, or underscores" placeholder="New sample folder"></label><label>Sequence or AB1 file<input id="file-input" type="file" required accept=".ape,.gb,.gbk,.fa,.fas,.fasta,.fna,.ab1,.seq"></label><button class="primary-button" type="submit">＋ Import file</button></form>
         <div id="message" class="message" role="status" hidden></div>
         <div class="workspace-grid">
-          <section class="panel records-panel"><div class="panel-title"><h2>Project files</h2><span id="record-count" class="count" title="Sequence records">0</span></div><div id="record-list" class="record-list" aria-label="Project file tree"><p class="empty">Import a sequence file to begin.</p></div></section>
+          <section class="panel records-panel"><div class="panel-title"><h2>Project files</h2><span id="record-count" class="count" title="Sequence records">0</span><button id="toggle-tree" class="collapse-button tree-toggle" type="button" aria-controls="record-list" aria-label="Collapse project tree" aria-expanded="true" title="Collapse project tree">‹</button></div><div id="record-list" class="record-list" aria-label="Project file tree"><p class="empty">Import a sequence file to begin.</p></div></section>
           <section class="panel work-panel"><div class="tabs"><button class="tab active" data-tab="editor">Editor</button><button class="tab" data-tab="align">Alignment</button></div>
             <div id="editor-tab" class="tab-page active">
               <div id="editor-empty" class="empty-state">Select a record to inspect its sequence and annotations.</div>
               <div id="editor-content" hidden>
                 <div class="record-heading"><div><h2 id="record-name"></h2><p id="record-meta"></p></div><span id="reference-badge" class="badge" hidden>Reference</span></div>
                 <div class="field-label">Sequence · positions are one based</div><div id="sequence-view" class="sequence-view" aria-label="Annotated DNA sequence"></div>
+                <section id="editor-trace" class="trace-panel" hidden><div class="trace-heading"><strong>AB1 chromatogram</strong><span id="trace-position"></span></div><div id="trace-status" class="trace-status"></div><div class="trace-scroll"><canvas id="editor-trace-canvas" class="trace-canvas" height="156" data-display-height="156" aria-label="AB1 chromatogram"></canvas></div><div class="trace-controls"><button id="trace-prev" class="secondary-button" type="button">← Previous</button><input id="trace-slider" type="range" min="1" value="1" aria-label="Trace starting base"><button id="trace-next" class="secondary-button" type="button">Next →</button></div><div class="trace-legend"><span class="trace-a">A</span><span class="trace-c">C</span><span class="trace-g">G</span><span class="trace-t">T</span><small>Peak markers and quality scores are shown below the signals.</small></div></section>
                 <details class="edit-details"><summary>Edit sequence bases</summary><textarea id="sequence-text" spellcheck="false" aria-label="DNA sequence"></textarea><div class="editor-actions"><span id="edit-note">Base substitutions preserve annotation positions.</span><button id="save-sequence" class="secondary-button">Save sequence edits</button></div></details>
                 <div class="section-divider"></div><div class="panel-title"><h3>Annotations</h3><span id="feature-count" class="count">0</span></div><div id="feature-list" class="feature-list"></div>
                 <form id="feature-form" class="feature-form"><strong>Add annotation</strong><div class="feature-fields"><label>Label<input name="label" required maxlength="200" placeholder="e.g. variant site"></label><label>Start<input name="start" type="number" min="1" required></label><label>End<input name="end" type="number" min="1" required></label><button class="primary-button" type="submit">Add</button></div></form>
               </div>
             </div>
-            <div id="align-tab" class="tab-page"><div class="align-controls"><div><label class="field-label" for="reference-select">Reference</label><select id="reference-select"></select></div><div><span class="field-label">Comparison reads (up to 3)</span><div id="query-options" class="query-options"></div></div><button id="run-align" class="primary-button">Run alignment</button></div><div id="alignment-results" class="alignment-results"><div class="empty-state">Choose a reference and at least one read, then run alignment.</div></div></div>
+            <div id="align-tab" class="tab-page"><div class="align-controls"><div><label class="field-label" for="reference-select">Reference</label><select id="reference-select"></select></div><div><label class="field-label" for="query-select">Comparison read</label><select id="query-select"></select></div><div><label class="trace-toggle"><input id="show-ab1" type="checkbox" checked> Show AB1 trace</label><small id="trace-choice-note"></small></div><button id="run-align" class="primary-button">Run alignment</button></div><div id="alignment-results" class="alignment-results"><div class="empty-state">Choose a reference and one read, then run alignment.</div></div></div>
           </section>
         </div>
       </section>

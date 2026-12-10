@@ -2,7 +2,7 @@
 
 A modular monorepo for independent BMRA research applications. **Phase 0 implements the Sanger application** and three small shared Python packages. Other internal applications are documented placeholders. The public student portal is a separate deployment and is not in this repository.
 
-The current Sanger API and native HTML/CSS/JavaScript frontend support ApE/GenBank, FASTA, AB1/ABI and `.seq` imports; sequence and annotation display; same-length substitutions; project storage; and reference alignment against up to three reads with forward/reverse-complement choice and terminal overhangs. These remain research tools, not clinical diagnostic software.
+The current Sanger API and native HTML/CSS/JavaScript frontend support ApE/GenBank, FASTA, AB1/ABI and `.seq` imports; sequence and annotation display; AB1 chromatograms; same-length substitutions; project storage; and one-read reference alignment with forward/reverse-complement choice and terminal overhangs. These remain research tools, not clinical diagnostic software.
 
 ## Repository
 
@@ -70,9 +70,10 @@ The authoritative API prefix is `/api/sanger/v1`. The existing `/api/...` routes
 | GET | `/health/live`, `/health/ready`, `/info` | Service status and version |
 | GET | `/records` | List current records |
 | POST | `/records/import` | Import one file with `project` and `name` form fields |
+| GET | `/records/{project}/{entry_id}/{record_index}/trace?start_base=1&end_base=50` | Get a bounded AB1 trace window for a verified read |
 | PUT | `/records` | Save a record |
 | POST | `/records/features` | Add a feature to a submitted record |
-| POST | `/align` | Align one to three submitted reads to a reference |
+| POST | `/align` | Align exactly one submitted read to a reference |
 
 Feature coordinates remain **one-based, inclusive** in the current API and JSON storage. Errors from application and validation handlers use `{"error": {"code": "...", "message": "..."}}`. The API has no revision IDs or concurrency control yet.
 
@@ -82,7 +83,7 @@ The Python import path changed from `sanger_query` to `bmra_sanger` or `bmra_bio
 
 The backend reads [`apps/sanger/backend/config/framework.example.yaml`](apps/sanger/backend/config/framework.example.yaml) in a source checkout. Set `BMRA_SANGER_CONFIG` to an external config path for deployment; **a wheel installation requires this setting**. `SANGER_PROJECTS_DIR`, `SANGER_BIND_HOST`, `SANGER_PORT`, `SANGER_ALLOWED_CIDRS`, `SANGER_CORS_ORIGINS`, `SANGER_SERVE_FRONTEND` and `SANGER_FRONTEND_DIR` are optional overrides. The backend defaults to the existing `data/projects/` in a source checkout, so existing records load without migration. Use an absolute storage path outside the source tree for deployment.
 
-The filesystem repository keeps the existing `source.<extension>` and `records.json` format. Edits do not modify source files. Stable UUIDs, source checksums, SQLite metadata, immutable revision history and optimistic concurrency are planned work; no database migration has occurred.
+The filesystem repository keeps the existing `source.<extension>` and `records.json` format. A same-stem AB1 and sequence file imported into the same project are stored in one entry, regardless of import order; the second source is named `trace.ab1` or `companion.<extension>`. Both files remain available as records. Pairing uses an exact unique match or a unique contiguous substring of the AB1 base calls, including reverse-complement matches. For older entries without original-filename metadata, an AB1 can attach when the entry folder name matches its stem and the immutable source sequence verifies against its base calls. A mismatch leaves the AB1 visible but disables the trace overlay for that sequence record. Import the companion file into the same project using its original filename stem. Edits do not modify source files. Stable UUIDs, source checksums, SQLite metadata, immutable revision history and optimistic concurrency are planned work; no database migration has occurred.
 
 ## Deployment and security
 

@@ -7,3 +7,99 @@
 /* Project → import folder → sequence records. Native details/summary provides keyboard toggles. */
 @media(min-width:851px){.workspace-grid{grid-template-columns:320px minmax(0,1fr)}}
 .record-list{margin-top:16px}.tree-folder{min-width:0;margin:4px 0}.tree-folder-label{display:flex;align-items:center;gap:7px;min-width:0;padding:8px 6px;border-radius:8px;color:#314c58;font-size:13px;font-weight:750;cursor:pointer;list-style-position:inside}.tree-folder-label:hover{background:#f2f7f5}.tree-folder-label:focus-visible{outline:2px solid #88cbb4;outline-offset:1px}.tree-folder-label::marker{color:#5b8880}.tree-folder-name{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tree-count{flex:none;color:#6a858c;background:#edf2f2;border-radius:12px;padding:2px 6px;font-size:10px}.tree-children{margin-left:11px;padding-left:9px;border-left:1px solid #dce8e4}.entry-folder>.tree-folder-label{font-weight:650;color:#57717b}.tree-file{margin:2px 0;padding:8px 6px;min-width:0}.tree-file-icon{flex:none;color:#5c9987;font-size:16px}.tree-file .file-info{flex:1;min-width:0}.tree-file strong{max-width:none}.tree-file small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tree-file .record-ref{flex:none}
+
+.trace-panel{margin-top:18px;padding:14px;border:1px solid #dce8e4;border-radius:10px;background:#fcfefd}.trace-heading{display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:13px;color:#335a54}.trace-heading span{font-size:11px;color:#75888b}.trace-status{font-size:11px;color:#667d82;margin:7px 0}.trace-scroll{overflow-x:auto}.trace-canvas{display:block;border:1px solid #e6eded;border-radius:5px}.trace-controls{display:flex;align-items:center;gap:9px;margin-top:10px}.trace-controls input{flex:1;min-width:50px;accent-color:#287f68}.trace-controls button:disabled{opacity:.45;cursor:default}.trace-legend{display:flex;align-items:center;gap:9px;margin-top:9px;font-size:11px;font-weight:750}.trace-legend small{font-weight:400;color:#7b8d92}.trace-a{color:#2d9b60}.trace-c{color:#357bd8}.trace-g{color:#2d3339}.trace-t{color:#d7504f}.trace-toggle{display:flex;align-items:center;gap:6px;white-space:nowrap;color:#4c6570;font-size:12px;font-weight:700}.trace-toggle input{accent-color:#24826a}.align-controls small{display:block;margin-top:5px;color:#809098;font-size:10px;max-width:190px}.alignment-trace-canvas{display:block;vertical-align:top}.alignment-block .sequence-line:has(.alignment-trace-canvas){align-items:flex-start}.alignment-block .sequence-line:has(.alignment-trace-canvas) .track-name{padding-top:2px}
+.align-controls{grid-template-columns:minmax(150px,1fr) minmax(150px,1fr) minmax(140px,auto) auto}
+@media(max-width:850px){.align-controls{grid-template-columns:1fr}}
+.base,.match-cell{width:8.4px}
+[hidden]{display:none!important}
+
+.rail-header{display:flex;flex-direction:column;align-items:flex-start;gap:13px;margin-bottom:29px}
+.rail-header .brand{padding:0 12px}
+.collapse-button{display:inline-grid;place-items:center;flex:none;width:30px;height:30px;border:1px solid #d4e1e0;border-radius:7px;background:#fff;color:#416d64;font-size:20px;line-height:1;cursor:pointer}
+.collapse-button:hover{background:#eaf5f1}
+.collapse-button:focus-visible{outline:2px solid #70c6aa;outline-offset:2px}
+.rail-toggle{align-self:flex-end;margin-right:4px;border-color:#47646a;background:#20434a;color:#ecf9f4}
+.rail-toggle:hover{background:#315a5e}
+.topbar-start{display:flex;align-items:center;gap:12px}
+.mobile-menu-toggle{display:none}
+.shell.menu-collapsed{grid-template-columns:68px minmax(0,1fr)}
+.menu-collapsed .rail{padding:20px 8px}
+.menu-collapsed .rail-header{align-items:center}
+.menu-collapsed .rail-header .brand{padding:0}
+.menu-collapsed .brand-text,.menu-collapsed .nav-label,.menu-collapsed .rail-label,.menu-collapsed .rail-bottom-text{display:none}
+.menu-collapsed .rail-toggle{align-self:center;margin:0}
+.menu-collapsed .nav-item{justify-content:center;padding:12px 0}
+.menu-collapsed .rail-bottom{text-align:center;padding:15px 0}
+.menu-collapsed .status-dot{margin:0}
+.work-panel{min-width:0}
+.records-panel .panel-title{min-width:0}
+.tree-toggle{margin-left:auto}
+.workspace-grid.tree-collapsed{grid-template-columns:44px minmax(0,1fr)}
+.tree-collapsed .records-panel{padding:10px 5px;min-height:0}
+.tree-collapsed .records-panel .panel-title{justify-content:center}
+.tree-collapsed .records-panel .panel-title h2,.tree-collapsed .records-panel .count,.tree-collapsed .record-list{display:none}
+.tree-collapsed .tree-toggle{margin:0}
+@media(max-width:850px){
+  .shell.menu-collapsed{grid-template-columns:1fr}
+  .mobile-menu-toggle{display:inline-grid}
+  .shell.mobile-menu-open .rail{display:flex;position:fixed;top:0;bottom:0;left:0;width:236px;z-index:20;box-shadow:10px 0 32px #112b3544}
+  .workspace-grid.tree-collapsed{grid-template-columns:1fr}
+  .tree-collapsed .records-panel .panel-title{justify-content:space-between}
+  .tree-collapsed .records-panel .panel-title h2{display:block}
+  .tree-collapsed .tree-toggle{margin-left:auto}
+}
+.align-controls{grid-template-columns:repeat(2,minmax(0,1fr)) max-content}
+.align-controls>div{min-width:0}
+.align-controls select{width:100%;min-width:0}
+.align-controls>div:nth-child(3){grid-column:3;grid-row:1}
+.align-controls>.primary-button{grid-column:3;grid-row:2;justify-self:end}
+@media(max-width:650px){
+  .align-controls{grid-template-columns:minmax(0,1fr) max-content}
+  .align-controls>div:first-child{grid-column:1/-1}
+  .align-controls>div:nth-child(2){grid-column:1;grid-row:2}
+  .align-controls>div:nth-child(3){grid-column:2;grid-row:2}
+  .align-controls>.primary-button{grid-column:1/-1;grid-row:3;justify-self:stretch}
+}
+
+/* BMRA blue workspace theme. Trace channel colors remain base-specific. */
+:root{color:#1b304a;background:#f5f8fe}
+.rail{background:#102b52;color:#eef5ff}
+.brand-mark{width:46px;height:46px;overflow:hidden;border-radius:10px;background:#fff;box-shadow:0 2px 8px #071a3440}
+.brand-mark img{display:block;width:100%;height:100%;object-fit:cover;object-position:center top}
+.rail-label{color:#a8c3e5}
+.nav-item{color:#c4d6ed}
+.nav-item:hover,.nav-item.active{background:#244a7d;color:#fff}
+.rail-bottom{color:#b4cce8;border-top-color:#355681}
+.status-dot{background:#91c7fb}
+.topbar{border-bottom-color:#e0eaf5;color:#627997}
+.hero-eyebrow,.module-category{color:#346eab}
+.module-card,.panel{border-color:#dee8f4}
+.module-icon{background:#e3efff;color:#275f9f}
+.module-link{color:#245f9f}
+.upload-button,.primary-button{background:#2869aa;box-shadow:0 4px 10px #245f9f24}
+.upload-button:hover,.primary-button:hover{background:#1d5289}
+.record-item:hover,.record-item.active{background:#eaf3ff;border-color:#cfe1f6}
+.record-ref,.badge{background:#deecff;color:#205e9b}
+.tab.active{color:#2468a8;border-bottom-color:#2468a8}
+.secondary-button{border-color:#cadcf0;color:#245f9f}
+.secondary-button:hover{background:#edf5ff}
+.edit-details summary{color:#245f9f}
+.feature-color{background:#5b92cd}
+.feature-form{background:#fbfdff;border-color:#e0eaf6}
+.feature-band{color:#244e79}
+.message{background:#e7f2ff;color:#285988}
+.message.error{background:#fff0ea;color:#a14329}
+.sequence-view,.aligned-lines{background:#f7faff;border-color:#e0eaf5}
+.trace-panel{background:#fcfdff;border-color:#d9e7f6}
+.trace-heading{color:#2a5684}
+.trace-toggle input,.trace-controls input,.query-options input{accent-color:#2e70b0}
+.collapse-button{border-color:#c7d9ed;color:#315f91}
+.collapse-button:hover{background:#e8f2ff}
+.collapse-button:focus-visible{outline-color:#83b7ec}
+.rail-toggle{border-color:#5476a2;background:#244a7d;color:#eef5ff}
+.rail-toggle:hover{background:#315d91}
+.tree-folder-label:hover{background:#f0f6fd}
+.tree-folder-label:focus-visible,textarea:focus,input:focus,select:focus{outline-color:#87b8e9}
+.tree-folder-label::marker{color:#6793c1}
+.tree-file-icon{color:#5c8fc3}

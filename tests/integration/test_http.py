@@ -63,7 +63,8 @@ class HTTPIntegrationTests(unittest.TestCase):
         self.assertEqual(json.load(self.request("/api/sanger/v1/health/ready"))["status"], "ok")
         self.assertEqual(json.load(self.request("/api/health"))["status"], "ok")
         self.assertEqual(json.load(self.request("/api/sanger/v1/records")), [])
-        self.assertIn(b"Sequence Workspace", self.request("/apps/sanger/").read())
+        self.assertIn(b"BMRA Workspace", self.request("/apps/sanger/").read())
+        self.assertEqual(self.request("/apps/sanger/assets/pctu-logo.png").headers.get_content_type(), "image/png")
         self.assertIn(b"BMRA_SANGER_API_BASE_URL", self.request("/apps/sanger/config/api.js").read())
         self.assertIn(b"BMRA Sanger API", self.request("/api/sanger/v1/openapi.json").read())
 

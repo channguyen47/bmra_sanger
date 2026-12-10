@@ -1,4 +1,4 @@
-"""Align each query to a linear reference in the better-scoring orientation."""
+"""Align one read to a linear reference in the better-scoring orientation."""
 
 from Bio import Align
 from Bio.Seq import reverse_complement
@@ -46,8 +46,8 @@ def _join_flank(reference: str, query: str, leading: bool) -> tuple[str, str]:
 
 
 def align_to_reference(reference: SequenceRecord, queries: list[SequenceRecord]) -> AlignmentResult:
-    if not 1 <= len(queries) <= 3:
-        raise ValueError("Upload one to three comparison sequences")
+    if len(queries) != 1:
+        raise ValueError("Choose exactly one comparison read")
     aligner = _aligner()
     rows = []
     for query in queries:
