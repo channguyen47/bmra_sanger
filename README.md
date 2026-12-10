@@ -22,7 +22,6 @@ scripts/                 Development setup and launch commands
 deploy/linux/            Host installer for the Sanger systemd service
 tests/                   HTTP integration and fixture policy
 docs/                    Implemented architecture and decision records
-config/framework.yaml    Preserved legacy configuration (not the new default)
 data/projects/            Preserved legacy project data (Git ignored)
 data/raw/                 Existing tracked research fixtures; review classification
 ```
@@ -77,7 +76,7 @@ The authoritative API prefix is `/api/sanger/v1`. The existing `/api/...` routes
 
 Feature coordinates remain **one-based, inclusive** in the current API and JSON storage. Errors from application and validation handlers use `{"error": {"code": "...", "message": "..."}}`. The API has no revision IDs or concurrency control yet.
 
-The Python import path changed from `sanger_query` to `bmra_sanger` or `bmra_bio`. `pip install -e .` at the repository root is replaced by the per-package setup above. The native frontend moved from `/` and `/static/` to `/apps/sanger/` when optionally served by the backend; a `/` redirect is provided in that mode. The old `config/framework.yaml` is preserved but the new backend uses its own example config by default.
+The Python import path changed from `sanger_query` to `bmra_sanger` or `bmra_bio`. `pip install -e .` at the repository root is replaced by the per-package setup above. The native frontend moved from `/` and `/static/` to `/apps/sanger/` when optionally served by the backend; a `/` redirect is provided in that mode. Backend defaults now live under `apps/sanger/backend/config/`.
 
 ## Configuration and storage
 
