@@ -23,6 +23,9 @@ class SequenceRecord(BaseModel):
     sequence: str = Field(min_length=1)
     features: list[Feature] = Field(default_factory=list)
     source_format: str = "fasta"
+    project: str | None = None
+    entry_id: str | None = None
+    record_index: int | None = None
 
     @field_validator("sequence")
     @classmethod
@@ -54,6 +57,8 @@ class AlignmentRow(BaseModel):
     orientation: str
     reference_start: int
     reference_end: int
+    query_start: int
+    query_end: int
     aligned_reference: str
     aligned_query: str
     matches: int

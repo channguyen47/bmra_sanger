@@ -1,0 +1,4 @@
+projects_dir: data/projects
+host: 0.0.0.0
+port: 8000
+allowed_cidrs: 127.0.0.0/8,::1/128,10.10.20.0/24

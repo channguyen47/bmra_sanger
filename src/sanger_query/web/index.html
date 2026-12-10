@@ -18,7 +18,7 @@
     </aside>
 
     <main class="main">
-      <header class="topbar"><span id="breadcrumb">Overview</span><span class="topbar-right">Linear DNA · Local session</span></header>
+      <header class="topbar"><span id="breadcrumb">Overview</span><span class="topbar-right">Linear DNA · Server projects</span></header>
 
       <section id="home-page" class="page active">
         <div class="hero-eyebrow">DEPARTMENT TOOLS</div>
@@ -36,7 +36,8 @@
       </section>
 
       <section id="sanger-page" class="page">
-        <div class="page-heading"><div><div class="hero-eyebrow">SEQUENCE ANALYSIS</div><h1>Sanger editor</h1><p class="lead">Import records, choose a reference, add features, and compare reads.</p></div><label class="upload-button">＋ Import files<input id="file-input" type="file" multiple accept=".ape,.gb,.gbk,.fa,.fas,.fasta,.fna,.ab1,.seq" hidden></label></div>
+        <div class="page-heading"><div><div class="hero-eyebrow">SEQUENCE ANALYSIS</div><h1>Sanger editor</h1><p class="lead">Import records, choose a reference, add features, and compare reads.</p></div></div>
+        <form id="import-form" class="import-form"><label>Project<input id="import-project" value="default" required pattern="[A-Za-z0-9][A-Za-z0-9._-]*" title="Letters, numbers, dots, dashes, or underscores"></label><label>File name / ID<input id="import-name" required pattern="[A-Za-z0-9][A-Za-z0-9._-]*" title="Letters, numbers, dots, dashes, or underscores" placeholder="Name for this import"></label><label>Sequence file<input id="file-input" type="file" required accept=".ape,.gb,.gbk,.fa,.fas,.fasta,.fna,.ab1,.seq"></label><button class="primary-button" type="submit">＋ Import file</button></form>
         <div id="message" class="message" role="status" hidden></div>
         <div class="workspace-grid">
           <section class="panel records-panel"><div class="panel-title"><h2>Records</h2><span id="record-count" class="count">0</span></div><div id="record-list" class="record-list"><p class="empty">Import an ApE reference and one or more reads to begin.</p></div></section>
@@ -45,8 +46,8 @@
               <div id="editor-empty" class="empty-state">Select a record to inspect its sequence and annotations.</div>
               <div id="editor-content" hidden>
                 <div class="record-heading"><div><h2 id="record-name"></h2><p id="record-meta"></p></div><span id="reference-badge" class="badge" hidden>Reference</span></div>
-                <label class="field-label" for="sequence-text">Sequence</label><textarea id="sequence-text" spellcheck="false" aria-label="DNA sequence"></textarea>
-                <div class="editor-actions"><span id="edit-note">Base substitutions preserve annotation positions.</span><button id="save-sequence" class="secondary-button">Save sequence edits</button></div>
+                <div class="field-label">Sequence · positions are one based</div><div id="sequence-view" class="sequence-view" aria-label="Annotated DNA sequence"></div>
+                <details class="edit-details"><summary>Edit sequence bases</summary><textarea id="sequence-text" spellcheck="false" aria-label="DNA sequence"></textarea><div class="editor-actions"><span id="edit-note">Base substitutions preserve annotation positions.</span><button id="save-sequence" class="secondary-button">Save sequence edits</button></div></details>
                 <div class="section-divider"></div><div class="panel-title"><h3>Annotations</h3><span id="feature-count" class="count">0</span></div><div id="feature-list" class="feature-list"></div>
                 <form id="feature-form" class="feature-form"><strong>Add annotation</strong><div class="feature-fields"><label>Label<input name="label" required maxlength="200" placeholder="e.g. variant site"></label><label>Start<input name="start" type="number" min="1" required></label><label>End<input name="end" type="number" min="1" required></label><button class="primary-button" type="submit">Add</button></div></form>
               </div>

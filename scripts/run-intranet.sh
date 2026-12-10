@@ -2,9 +2,10 @@
 set -euo pipefail
 
 project_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-lan_ip="${SANGER_LAN_IP:-10.10.20.11}"
-lan_cidr="${SANGER_LAN_CIDR:-10.10.20.0/24}"
-port="${SANGER_PORT:-8000}"
-export SANGER_ALLOWED_CIDRS="127.0.0.0/8,::1/128,${lan_cidr}"
+bind_host="$("${project_dir}/.venv/bin/python" -m sanger_query.config host)"
+port="$("${project_dir}/.venv/bin/python" -m sanger_query.config port)"
+if [[ -n "${SANGER_LAN_CIDR:-}" && -z "${SANGER_ALLOWED_CIDRS:-}" ]]; then
+  export SANGER_ALLOWED_CIDRS="127.0.0.0/8,::1/128,${SANGER_LAN_CIDR}"
+fi
 
-exec "${project_dir}/.venv/bin/python" -m uvicorn sanger_query.api:app --host "${lan_ip}" --port "${port}"
+exec "${project_dir}/.venv/bin/python" -m uvicorn sanger_query.api:app --host "${bind_host}" --port "${port}"

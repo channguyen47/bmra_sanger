@@ -1,17 +1,18 @@
 """Stateless API and browser frontend for sequence editing and comparison."""
 
 import ipaddress
-import os
 from pathlib import Path
 
-from fastapi import FastAPI, File, HTTPException, Request, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 
 from .alignment import align_to_reference
+from .config import settings
 from .editor import add_feature
 from .models import AddFeatureRequest, AlignmentRequest, AlignmentResult, SequenceRecord
 from .sequence_io import MAX_UPLOAD_BYTES, parse_upload
+from .storage import import_file, list_records, save_record
 
 
 app = FastAPI(title="Sanger Query", version="0.1.0")
@@ -20,7 +21,7 @@ app.mount("/static", StaticFiles(directory=WEB_DIR), name="static")
 
 
 def _allowed_networks() -> tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, ...]:
-    configured = os.getenv("SANGER_ALLOWED_CIDRS", "127.0.0.0/8,::1/128")
+    configured = settings()["allowed_cidrs"]
     return tuple(ipaddress.ip_network(value.strip(), strict=False) for value in configured.split(",") if value.strip())
 
 
@@ -45,12 +46,27 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
+@app.get("/api/records", response_model=list[SequenceRecord])
+def get_records() -> list[SequenceRecord]:
+    return list_records()
+
+
 @app.post("/api/records/import", response_model=list[SequenceRecord])
-async def import_records(file: UploadFile = File(...)) -> list[SequenceRecord]:
+async def import_records(file: UploadFile = File(...), project: str = Form(...), name: str = Form(...)) -> list[SequenceRecord]:
     contents = file.file.read(MAX_UPLOAD_BYTES + 1)
     try:
-        return parse_upload(file.filename or "", contents)
+        return import_file(project, name, file.filename or "", contents)
+    except FileExistsError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
     except (UnicodeError, ValueError) as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+
+
+@app.put("/api/records", response_model=SequenceRecord)
+def update_record(record: SequenceRecord) -> SequenceRecord:
+    try:
+        return save_record(record)
+    except (FileNotFoundError, ValueError) as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
 
 
