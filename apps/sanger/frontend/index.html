@@ -41,7 +41,7 @@
         <form id="import-form" class="import-form"><label>Project<input id="import-project" value="default" required pattern="[A-Za-z0-9][A-Za-z0-9._-]*" title="Letters, numbers, dots, dashes, or underscores"></label><label>File name / ID<input id="import-name" required pattern="[A-Za-z0-9][A-Za-z0-9._-]*" title="Letters, numbers, dots, dashes, or underscores" placeholder="Name for this import"></label><label>Sequence file<input id="file-input" type="file" required accept=".ape,.gb,.gbk,.fa,.fas,.fasta,.fna,.ab1,.seq"></label><button class="primary-button" type="submit">＋ Import file</button></form>
         <div id="message" class="message" role="status" hidden></div>
         <div class="workspace-grid">
-          <section class="panel records-panel"><div class="panel-title"><h2>Records</h2><span id="record-count" class="count">0</span></div><div id="record-list" class="record-list"><p class="empty">Import an ApE reference and one or more reads to begin.</p></div></section>
+          <section class="panel records-panel"><div class="panel-title"><h2>Project files</h2><span id="record-count" class="count" title="Sequence records">0</span></div><div id="record-list" class="record-list" aria-label="Project file tree"><p class="empty">Import a sequence file to begin.</p></div></section>
           <section class="panel work-panel"><div class="tabs"><button class="tab active" data-tab="editor">Editor</button><button class="tab" data-tab="align">Alignment</button></div>
             <div id="editor-tab" class="tab-page active">
               <div id="editor-empty" class="empty-state">Select a record to inspect its sequence and annotations.</div>

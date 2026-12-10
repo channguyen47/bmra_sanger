@@ -11,11 +11,11 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 
 class ScientificRegressionTests(unittest.TestCase):
     def test_ape_reference_annotations(self):
-        path = REPO_ROOT / "data/reference/HNF1A_CDS2.ape"
+        path = REPO_ROOT / "tests/fixtures/synthetic_reference.ape"
         record = parse_upload(path.name, path.read_bytes())[0]
-        self.assertEqual(len(record.sequence), 1896)
-        self.assertEqual(len(record.features), 5)
-        self.assertTrue(any(feature.start == 79 and "rs1169288" in feature.label for feature in record.features))
+        self.assertEqual(record.sequence, "ACGTACGTACGT")
+        self.assertEqual(len(record.features), 1)
+        self.assertEqual((record.features[0].start, record.features[0].end, record.features[0].label), (2, 5, "site"))
 
     def test_existing_fasta_abi_and_seq_imports(self):
         raw = REPO_ROOT / "data/raw"

@@ -1,4 +1,4 @@
-const state = { records: [], selected: -1, reference: -1, tab: 'editor' };
+const state = { records: [], selected: -1, reference: -1, tab: 'editor', expanded: new Map() };
 const $ = (id) => document.getElementById(id);
 const baseWidth = 8.4;
 let lastAlignment = null;
@@ -97,18 +97,53 @@ function renderRecords() {
   list.replaceChildren();
   $('record-count').textContent = state.records.length;
   if (!state.records.length) {
-    list.append(element('p', 'empty', 'Import an ApE reference and one or more reads to begin.'));
+    list.append(element('p', 'empty', 'Import a sequence file to begin.'));
     return;
   }
+  const projects = new Map();
   state.records.forEach((record, index) => {
-    const button = element('button', `record-item${index === state.selected ? ' active' : ''}`);
-    const info = element('span');
-    info.append(element('strong', '', record.name), element('small', `${record.project}/${record.entry_id} · ${record.sequence.length.toLocaleString()} bp`));
-    button.append(info);
-    if (index === state.reference) button.append(element('span', 'record-ref', 'REF'));
-    button.addEventListener('click', () => { state.selected = index; renderRecords(); renderEditor(); });
-    list.append(button);
+    const project = record.project || 'Unassigned';
+    const folder = record.entry_id || 'Unsaved';
+    if (!projects.has(project)) projects.set(project, new Map());
+    const folders = projects.get(project);
+    if (!folders.has(folder)) folders.set(folder, []);
+    folders.get(folder).push({ record, index });
   });
+
+  function folderNode(name, key, count) {
+    const details = element('details', 'tree-folder');
+    details.open = state.expanded.get(key) ?? true;
+    details.addEventListener('toggle', () => state.expanded.set(key, details.open));
+    const summary = element('summary', 'tree-folder-label');
+    summary.append(element('span', 'tree-folder-name', name), element('span', 'tree-count', String(count)));
+    const children = element('div', 'tree-children');
+    details.append(summary, children);
+    return { details, children };
+  }
+
+  for (const [project, folders] of [...projects].sort(([left], [right]) => left.localeCompare(right))) {
+    const total = [...folders.values()].reduce((count, records) => count + records.length, 0);
+    const projectNode = folderNode(project, `project:${project}`, total);
+    projectNode.details.classList.add('project-folder');
+    for (const [folder, records] of [...folders].sort(([left], [right]) => left.localeCompare(right))) {
+      const entryNode = folderNode(folder, `entry:${project}\0${folder}`, records.length);
+      entryNode.details.classList.add('entry-folder');
+      for (const { record, index } of records.sort((left, right) => (left.record.record_index ?? 0) - (right.record.record_index ?? 0))) {
+        const button = element('button', `record-item tree-file${index === state.selected ? ' active' : ''}`);
+        button.type = 'button';
+        button.title = `${project}/${folder}/${record.name}`;
+        button.setAttribute('aria-label', `Open ${record.name} in ${project}/${folder}`);
+        const info = element('span', 'file-info');
+        info.append(element('strong', '', record.name), element('small', '', `${record.source_format.toUpperCase()} · ${record.sequence.length.toLocaleString()} bp`));
+        button.append(element('span', 'tree-file-icon', '▤'), info);
+        if (index === state.reference) button.append(element('span', 'record-ref', 'REF'));
+        button.addEventListener('click', () => { state.selected = index; renderRecords(); renderEditor(); });
+        entryNode.children.append(button);
+      }
+      projectNode.children.append(entryNode.details);
+    }
+    list.append(projectNode.details);
+  }
 }
 
 function renderEditor() {
@@ -176,6 +211,8 @@ async function importFiles(event) {
     for (const record of records) {
       const index = state.records.push(record) - 1;
       if (state.reference < 0 || (record.source_format === 'ape' && state.records[state.reference].source_format !== 'ape')) state.reference = index;
+      state.expanded.set(`project:${record.project}`, true);
+      state.expanded.set(`entry:${record.project}\0${record.entry_id}`, true);
       state.selected = index;
       loaded++;
     }
