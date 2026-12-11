@@ -1,5 +1,5 @@
 import { apiRequest, showMessage } from '/shared/components.js';
-const state = { records: [], selected: -1, reference: -1, tab: 'editor', expanded: new Map() };
+const state = { records: [], selected: -1, reference: -1, tab: 'editor', expanded: new Map(), selectedRange: null };
 const $ = (id) => document.getElementById(id);
 const baseWidth = 8.4;
 let lastAlignment = null;
@@ -100,19 +100,31 @@ function columnsFor(container) {
   return Math.max(8, Math.floor((container.clientWidth - 208) / baseWidth));
 }
 
+function sequenceColumns(container) {
+  return Math.max(10, Math.floor(columnsFor(container) / 10) * 10);
+}
+
 function featureColor(feature) {
   return /^#[0-9a-fA-F]{6}$/.test(feature.color || '') ? feature.color : '#5b92cd';
 }
 
-function appendBases(container, sequence, positions, features, other = null) {
+function appendBases(container, sequence, positions, features, other = null, selectable = false) {
   const bases = element('span', 'bases');
   [...sequence].forEach((base, index) => {
     const cell = element('span', 'base', base);
+    if (selectable) {
+      cell.dataset.position = positions[index];
+      if (positions[index] % 10 === 0) cell.classList.add('ten-divider');
+      if (state.selectedRange && positions[index] >= state.selectedRange.start && positions[index] <= state.selectedRange.end) cell.classList.add('selected-base');
+    }
     const overlapping = features.filter(feature => positions[index] >= feature.start && positions[index] <= feature.end);
     if (overlapping.length) {
       cell.classList.add('annotated');
       cell.style.backgroundColor = featureColor(overlapping[0]) + '55';
-      cell.title = overlapping.map(feature => `${feature.label} (${feature.start}–${feature.end})`).join('\n');
+      const label = overlapping.map(feature => `${feature.label} (${feature.start}–${feature.end})`).join('\n');
+      cell.setAttribute('aria-label', `${base} at position ${positions[index]}; ${label}`);
+      if (selectable) cell.dataset.annotationLabel = label;
+      else cell.title = label;
     }
     if (other && base !== '-' && other[index] !== '-' && base !== other[index]) cell.classList.add('difference');
     if (base === '-') cell.classList.add('gap');
@@ -131,14 +143,60 @@ function renderSequence() {
   const record = state.records[state.selected];
   const area = $('sequence-view'); area.replaceChildren();
   if (!record || area.clientWidth === 0) return;
-  const columns = columnsFor(area);
+  const columns = sequenceColumns(area);
   for (let offset = 0; offset < record.sequence.length; offset += columns) {
     const part = record.sequence.slice(offset, offset + columns);
     const positions = [...part].map((_, index) => offset + index + 1);
     const cells = element('span', 'track-cells');
-    appendBases(cells, part, positions, record.features);
+    appendBases(cells, part, positions, record.features, null, true);
     area.append(trackLine('', String(offset + 1), String(offset + part.length), cells));
   }
+}
+
+function setSelectedRange(start, end) {
+  state.selectedRange = { start, end };
+  const form = $('feature-form');
+  form.elements.start.value = start;
+  form.elements.end.value = end;
+  $('selection-status').textContent = start === end ? `Selected base ${start}.` : `Selected bases ${start}–${end}.`;
+  $('sequence-view').querySelectorAll('.base[data-position]').forEach(cell => {
+    const position = Number(cell.dataset.position);
+    cell.classList.toggle('selected-base', position >= start && position <= end);
+  });
+}
+
+function clearSelectedRange() {
+  state.selectedRange = null;
+  $('feature-form').reset();
+  $('selection-status').textContent = 'Select one or more bases to set annotation start and end.';
+}
+
+function captureSequenceSelection(event) {
+  const area = $('sequence-view');
+  const selection = window.getSelection();
+  const range = selection?.rangeCount && !selection.isCollapsed ? selection.getRangeAt(0) : null;
+  const selected = range && range.intersectsNode(area) ? [...area.querySelectorAll('.base[data-position]')].filter(cell => range.intersectsNode(cell)) : [];
+  if (selected.length) {
+    setSelectedRange(Number(selected[0].dataset.position), Number(selected[selected.length - 1].dataset.position));
+    selection.removeAllRanges();
+    return;
+  }
+  const cell = event.target.closest?.('.base[data-position]');
+  if (cell && area.contains(cell)) setSelectedRange(Number(cell.dataset.position), Number(cell.dataset.position));
+}
+
+const annotationTooltip = element('div', 'annotation-tooltip');
+annotationTooltip.hidden = true;
+document.body.append(annotationTooltip);
+
+function showAnnotationTooltip(event) {
+  const cell = event.target.closest?.('.base[data-annotation-label]');
+  if (!cell || !$('sequence-view').contains(cell)) { annotationTooltip.hidden = true; return; }
+  annotationTooltip.textContent = cell.dataset.annotationLabel;
+  annotationTooltip.hidden = false;
+  const bounds = cell.getBoundingClientRect();
+  annotationTooltip.style.left = `${Math.max(8, Math.min(bounds.left, window.innerWidth - annotationTooltip.offsetWidth - 8))}px`;
+  annotationTooltip.style.top = `${bounds.bottom + 6 + annotationTooltip.offsetHeight > window.innerHeight ? bounds.top - annotationTooltip.offsetHeight - 6 : bounds.bottom + 6}px`;
 }
 
 function element(tag, className, text) {
@@ -237,7 +295,7 @@ function renderRecords() {
         info.append(element('strong', '', record.name), element('small', '', `${record.source_format.toUpperCase()} · ${record.sequence.length.toLocaleString()} bp`));
         button.append(element('span', 'tree-file-icon', '▤'), info);
         if (index === state.reference) button.append(element('span', 'record-ref', 'REF'));
-        button.addEventListener('click', () => { state.selected = index; traceStart = 0; renderRecords(); renderEditor(); });
+        button.addEventListener('click', () => { state.selected = index; clearSelectedRange(); traceStart = 0; renderRecords(); renderEditor(); });
         entryNode.children.append(button);
       }
       projectNode.children.append(entryNode.details);
@@ -254,7 +312,6 @@ function renderEditor() {
   $('record-name').textContent = record.name;
   $('record-meta').textContent = `${record.sequence.length.toLocaleString()} bases · ${record.source_format.toUpperCase()}`;
   $('reference-badge').hidden = state.selected !== state.reference;
-  $('sequence-text').value = record.sequence;
   renderSequence();
   renderEditorTrace();
   $('feature-count').textContent = record.features.length;
@@ -349,6 +406,7 @@ async function importFiles(event) {
     if (priorReference) state.reference = state.records.findIndex(item => item.project === priorReference.project && item.entry_id === priorReference.entry_id && item.record_index === priorReference.record_index);
     const imported = records[0];
     state.selected = state.records.findIndex(item => item.project === imported.project && item.entry_id === imported.entry_id && item.record_index === imported.record_index);
+    clearSelectedRange();
     if (state.reference < 0 || (imported.source_format === 'ape' && state.records[state.reference].source_format !== 'ape')) state.reference = state.selected;
     state.expanded.set(`project:${imported.project}`, true);
     state.expanded.set(`entry:${imported.project}\0${imported.entry_id}`, true);
@@ -375,21 +433,7 @@ async function addFeature(event) {
   try {
     const updated = await api('/records/features', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ record, feature }) });
     state.records[state.selected] = await api('/records', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(updated) });
-    form.reset(); renderEditor(); message('Annotation saved.');
-  } catch (error) { message(error.message, true); }
-}
-
-async function saveSequence() {
-  const record = state.records[state.selected];
-  if (!record) return;
-  const sequence = $('sequence-text').value.replace(/\s/g, '').toUpperCase();
-  if (!/^[ACGTRYSWKMBDHVN]+$/.test(sequence)) return message('Use DNA IUPAC letters only.', true);
-  if (sequence.length !== record.sequence.length) return message('For now, edits must keep the same length so annotations stay at the correct positions.', true);
-  try {
-    const updated = { ...record, sequence };
-    state.records[state.selected] = await api('/records', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(updated) });
-    lastAlignment = null; $('alignment-results').replaceChildren(element('div', 'empty-state', 'Sequence changed. Run alignment again.'));
-    renderRecords(); renderEditor(); message('Sequence substitutions saved.');
+    clearSelectedRange(); renderEditor(); message('Annotation saved.');
   } catch (error) { message(error.message, true); }
 }
 
@@ -504,7 +548,11 @@ $('toggle-tree').addEventListener('click', toggleTree);
 $('file-input').addEventListener('change', event => { if (!$('import-name').value) $('import-name').value = event.target.files[0]?.name.replace(/\.[^.]+$/, '').replace(/[^A-Za-z0-9._-]/g, '_') || ''; });
 $('import-form').addEventListener('submit', importFiles);
 $('feature-form').addEventListener('submit', addFeature);
-$('save-sequence').addEventListener('click', saveSequence);
+document.addEventListener('mouseup', captureSequenceSelection);
+$('sequence-view').addEventListener('keyup', captureSequenceSelection);
+$('sequence-view').addEventListener('mousemove', showAnnotationTooltip);
+$('sequence-view').addEventListener('mouseleave', () => { annotationTooltip.hidden = true; });
+$('sequence-view').addEventListener('scroll', () => { annotationTooltip.hidden = true; });
 $('reference-select').addEventListener('change', event => { state.reference = Number(event.target.value); renderRecords(); renderEditor(); renderAlignControls(); });
 $('query-select').addEventListener('change', () => refreshTraceChoice());
 $('show-ab1').addEventListener('change', () => { if (lastAlignment) { lastAlignmentShowTrace = $('show-ab1').checked; renderAlignment(lastAlignment); } });

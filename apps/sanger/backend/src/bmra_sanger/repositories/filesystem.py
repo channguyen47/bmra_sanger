@@ -156,6 +156,9 @@ class FileSystemRepository:
         index = record.record_index
         if index < 0 or index >= len(records):
             raise ValueError("Record index is invalid")
+        saved = records[index]
+        if (record.sequence, record.name, record.source_format) != (saved.sequence, saved.name, saved.source_format):
+            raise ValueError("Only annotations can be changed; sequence editing is currently disabled")
         record.source_filename = records[index].source_filename
         self._verify([record], path)
         records[index] = record

@@ -29,7 +29,7 @@ class SangerStorageTests(unittest.TestCase):
         self.assertTrue(records)
         self.assertTrue(any(record.source_format == "ape" for record in records))
 
-    def test_import_edit_and_source_immutability(self):
+    def test_import_annotation_and_sequence_immutability(self):
         with tempfile.TemporaryDirectory() as directory:
             repository = FileSystemRepository(Path(directory))
             service = SangerService(repository)
@@ -38,9 +38,12 @@ class SangerStorageTests(unittest.TestCase):
             self.assertEqual(source.read_bytes(), b"ACGT")
             edited = service.add_feature(record, Feature(start=2, end=2, label="variant"))
             edited.sequence = "ATGT"
+            with self.assertRaisesRegex(ValueError, "sequence editing is currently disabled"):
+                service.save_record(edited)
+            edited.sequence = record.sequence
             service.save_record(edited)
             loaded = service.list_records()[0]
-            self.assertEqual(loaded.sequence, "ATGT")
+            self.assertEqual(loaded.sequence, "ACGT")
             self.assertEqual(loaded.features[0].label, "variant")
             self.assertEqual(source.read_bytes(), b"ACGT")
 
@@ -90,8 +93,9 @@ class SangerStorageTests(unittest.TestCase):
                 saved_files = list((Path(directory) / "study/entry-0").glob("*.ab1"))
                 self.assertEqual(saved_files[0].read_bytes(), ab1)
                 read.sequence = "A" * len(read.sequence)
-                changed = repository.save_record(read)
-                self.assertEqual(changed.trace.status, "mismatch")
+                with self.assertRaisesRegex(ValueError, "sequence editing is currently disabled"):
+                    repository.save_record(read)
+                self.assertEqual(repository.list_records()[read.record_index].trace.status, "matched")
                 self.assertEqual(saved_files[0].read_bytes(), ab1)
 
     def test_same_name_mismatch_disables_trace(self):

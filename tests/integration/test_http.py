@@ -93,9 +93,13 @@ class HTTPIntegrationTests(unittest.TestCase):
         feature_body = json.dumps({"record": record, "feature": {"start": 2, "end": 2, "label": "variant"}}).encode()
         edited = json.load(self.request("/api/sanger/v1/records/features", "POST", feature_body, {"Content-Type": "application/json"}))
         edited["sequence"] = "ATGT"
+        with self.assertRaises(HTTPError) as context:
+            self.request("/api/sanger/v1/records", "PUT", json.dumps(edited).encode(), {"Content-Type": "application/json"})
+        self.assertEqual(context.exception.code, 400)
+        edited["sequence"] = record["sequence"]
         saved = json.load(self.request("/api/sanger/v1/records", "PUT", json.dumps(edited).encode(), {"Content-Type": "application/json"}))
         self.assertEqual(saved["features"][0]["label"], "variant")
-        self.assertEqual(json.load(self.request("/api/records"))[0]["sequence"], "ATGT")
+        self.assertEqual(json.load(self.request("/api/records"))[0]["sequence"], "ACGT")
         self.assertEqual(source.read_bytes(), b"ACGT")
 
         align_body = json.dumps({"reference": {"name": "ref", "sequence": "AAAACCCGTTAGGGG"}, "queries": [{"name": "read", "sequence": "TAACGGG"}]}).encode()

@@ -123,6 +123,13 @@
 .feature-form{background:#fbfdff;border-color:#e0eaf6}
 .feature-band{color:#244e79}
 .sequence-view,.aligned-lines{background:#f7faff;border-color:#e0eaf5}
+.sequence-view{user-select:text}
+.sequence-view .base{cursor:text}
+.sequence-view .base.ten-divider{box-shadow:inset -1px 0 #8da9c7;margin-right:2px}
+.sequence-view .base.selected-base{background:#9dc8f6!important;color:#173b63;border-radius:2px}
+.selection-status{min-height:20px;margin-top:5px;color:#55718e;font-size:11px}
+.annotation-tooltip{position:fixed;z-index:1000;max-width:min(300px,80vw);padding:5px 8px;border:1px solid #acc8e3;border-radius:6px;background:#fff;color:#25435f;box-shadow:0 3px 12px #173b6333;white-space:pre-line;overflow-wrap:anywhere;font:12px/1.35 system-ui,sans-serif;pointer-events:none}
+.annotation-tooltip[hidden]{display:none}
 .trace-panel{background:#fcfdff;border-color:#d9e7f6}
 .trace-heading{color:#2a5684}
 .trace-toggle input,.trace-controls input,.query-options input{accent-color:#2e70b0}
