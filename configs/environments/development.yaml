@@ -1,3 +1,4 @@
-# Example development profile; Sanger loads its own backend config.
+# Example source-checkout profile; the applications load their own config.
 environment: development
-sanger_config: apps/sanger/backend/config/framework.example.yaml
+suite_config: configs/framework.yaml
+sanger_config: apps/sanger/backend/config/framework.yaml

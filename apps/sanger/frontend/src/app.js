@@ -1,3 +1,4 @@
+import { apiRequest, showMessage } from '/shared/components.js';
 const state = { records: [], selected: -1, reference: -1, tab: 'editor', expanded: new Map() };
 const $ = (id) => document.getElementById(id);
 const baseWidth = 8.4;
@@ -148,34 +149,15 @@ function element(tag, className, text) {
 }
 
 function message(text, isError = false) {
-  const box = $('message');
-  box.textContent = text;
-  box.classList.toggle('error', isError);
-  box.hidden = !text;
+  showMessage($('message'), text, isError);
 }
 
 async function api(path, options) {
-  const base = (window.BMRA_SANGER_API_BASE_URL || '/api/sanger/v1').replace(/\/$/, '');
-  const response = await fetch(`${base}${path}`, options);
-  let body;
-  try { body = await response.json(); } catch { body = null; }
-  if (!response.ok) {
-    const detail = body?.error?.message || body?.detail;
-    throw new Error(typeof detail === 'string' ? detail : `Request failed (${response.status})`);
-  }
-  return body;
+  return apiRequest(window.BMRA_MODULES?.sanger?.api_prefix || '/api/sanger/v1', path, options);
 }
 
-function showPage(page) {
-  if (window.matchMedia('(max-width: 850px)').matches) {
-    document.querySelector('.shell').classList.remove('mobile-menu-open');
-    updateMenuControls();
-  }
-  document.querySelectorAll('.page').forEach(node => node.classList.toggle('active', node.id === `${page}-page`));
-  document.querySelectorAll('.nav-item').forEach(node => node.classList.toggle('active', node.dataset.page === page));
-  $('breadcrumb').textContent = page === 'home' ? 'Overview' : 'Modules / Sanger editor';
-  location.hash = page;
-  if (page === 'sanger') requestAnimationFrame(() => { renderSequence(); renderEditorTrace(); if (lastAlignment) renderAlignment(lastAlignment); });
+export function activate() {
+  requestAnimationFrame(() => { renderSequence(); renderEditorTrace(); if (lastAlignment) renderAlignment(lastAlignment); });
 }
 
 function refreshLayout() {
@@ -190,31 +172,8 @@ function scheduleLayoutRefresh() {
   resizeTimer = setTimeout(refreshLayout, 100);
 }
 
-function updateMenuControls() {
-  const shell = document.querySelector('.shell');
-  const mobile = window.matchMedia('(max-width: 850px)').matches;
-  if (mobile) shell.classList.remove('menu-collapsed');
-  const expanded = mobile ? shell.classList.contains('mobile-menu-open') : !shell.classList.contains('menu-collapsed');
-  const railButton = $('toggle-menu');
-  railButton.textContent = mobile ? '×' : expanded ? '‹' : '›';
-  railButton.setAttribute('aria-expanded', String(expanded));
-  railButton.setAttribute('aria-label', mobile ? 'Close menu' : expanded ? 'Collapse menu' : 'Expand menu');
-  railButton.title = railButton.getAttribute('aria-label');
-  const mobileButton = $('mobile-menu-toggle');
-  mobileButton.setAttribute('aria-expanded', String(mobile && expanded));
-  mobileButton.setAttribute('aria-label', mobile && expanded ? 'Close menu' : 'Open menu');
-  mobileButton.title = mobileButton.getAttribute('aria-label');
-}
-
-function toggleMenu() {
-  const shell = document.querySelector('.shell');
-  shell.classList.toggle(window.matchMedia('(max-width: 850px)').matches ? 'mobile-menu-open' : 'menu-collapsed');
-  updateMenuControls();
-  scheduleLayoutRefresh();
-}
-
 function toggleTree() {
-  const grid = document.querySelector('.workspace-grid');
+  const grid = document.querySelector('#sanger-page .workspace-grid');
   const collapsed = grid.classList.toggle('tree-collapsed');
   const button = $('toggle-tree');
   button.textContent = collapsed ? '›' : '‹';
@@ -226,8 +185,8 @@ function toggleTree() {
 
 function showTab(tab) {
   state.tab = tab;
-  document.querySelectorAll('.tab').forEach(node => node.classList.toggle('active', node.dataset.tab === tab));
-  document.querySelectorAll('.tab-page').forEach(node => node.classList.toggle('active', node.id === `${tab}-tab`));
+  document.querySelectorAll('#sanger-page .tab').forEach(node => node.classList.toggle('active', node.dataset.tab === tab));
+  document.querySelectorAll('#sanger-page .tab-page').forEach(node => node.classList.toggle('active', node.id === `${tab}-tab`));
   if (tab === 'align') renderAlignControls();
   if (tab === 'editor') { renderSequence(); renderEditorTrace(); }
   if (tab === 'align' && lastAlignment) renderAlignment(lastAlignment);
@@ -321,7 +280,7 @@ function renderEditorTrace() {
   const matched = record.trace.status === 'matched';
   $('trace-status').textContent = matched ? `${record.trace.filename} · ${record.trace.orientation === 'reverse_complement' ? 'reverse-complement' : 'forward'} match${record.trace.offset ? ` · trimmed at base ${record.trace.offset + 1}` : ''}` : record.trace.message;
   $('editor-trace-canvas').hidden = !matched;
-  const controls = document.querySelector('.trace-controls'); controls.hidden = !matched;
+  const controls = document.querySelector('#sanger-page .trace-controls'); controls.hidden = !matched;
   if (!matched) return;
   const width = $('editor-trace').querySelector('.trace-scroll').clientWidth;
   if (!width) return;
@@ -540,12 +499,7 @@ async function runAlignment() {
   } catch (error) { message(error.message, true); }
 }
 
-document.querySelectorAll('.nav-item').forEach(button => button.addEventListener('click', () => showPage(button.dataset.page)));
-document.querySelectorAll('.tab').forEach(button => button.addEventListener('click', () => showTab(button.dataset.tab)));
-$('app-rail').querySelector('.brand').addEventListener('click', event => { event.preventDefault(); showPage('home'); });
-$('open-sanger').addEventListener('click', () => showPage('sanger'));
-$('toggle-menu').addEventListener('click', toggleMenu);
-$('mobile-menu-toggle').addEventListener('click', toggleMenu);
+document.querySelectorAll('#sanger-page .tab').forEach(button => button.addEventListener('click', () => showTab(button.dataset.tab)));
 $('toggle-tree').addEventListener('click', toggleTree);
 $('file-input').addEventListener('change', event => { if (!$('import-name').value) $('import-name').value = event.target.files[0]?.name.replace(/\.[^.]+$/, '').replace(/[^A-Za-z0-9._-]/g, '_') || ''; });
 $('import-form').addEventListener('submit', importFiles);
@@ -558,18 +512,16 @@ $('trace-prev').addEventListener('click', () => { traceStart = Math.max(0, trace
 $('trace-next').addEventListener('click', () => { traceStart += editorTraceCount; renderEditorTrace(); });
 $('trace-slider').addEventListener('input', event => { traceStart = Number(event.target.value) - 1; renderEditorTrace(); });
 $('run-align').addEventListener('click', runAlignment);
-updateMenuControls();
-if (location.hash === '#sanger') showPage('sanger');
 api('/records').then(records => { state.records = records; if (records.length) { state.selected = 0; state.reference = records.findIndex(record => record.source_format === 'ape'); if (state.reference < 0) state.reference = 0; } renderRecords(); renderEditor(); renderAlignControls(); }).catch(error => message(error.message, true));
 window.addEventListener('resize', scheduleLayoutRefresh);
 window.visualViewport?.addEventListener('resize', scheduleLayoutRefresh);
-window.matchMedia('(max-width: 850px)').addEventListener('change', () => { document.querySelector('.shell').classList.remove('mobile-menu-open'); updateMenuControls(); scheduleLayoutRefresh(); });
+window.matchMedia('(max-width: 850px)').addEventListener('change', scheduleLayoutRefresh);
 if ('ResizeObserver' in window) {
   let observedWidth = 0;
   new ResizeObserver(entries => {
     const width = entries[0].contentRect.width;
     if (width > 0 && Math.abs(width - observedWidth) > 0.5) { observedWidth = width; scheduleLayoutRefresh(); }
-  }).observe(document.querySelector('.work-panel'));
+  }).observe(document.querySelector('#sanger-page .work-panel'));
 }
 function watchPixelDensity() {
   const query = window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);

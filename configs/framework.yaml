@@ -1,0 +1,5 @@
+# Shared frontend and gateway manifest. Module IDs refer to apps/<id>/backend/config/framework.yaml.
+site_title: BMRA Workspace
+modules: sanger
+frontend_release_root: /opt/bmra/frontend/releases
+frontend_current: /opt/bmra/frontend/current

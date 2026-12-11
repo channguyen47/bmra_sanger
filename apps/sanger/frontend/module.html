@@ -1,41 +1,3 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>BMRA Workspace</title>
-  <link rel="stylesheet" href="assets/style.css">
-  <script src="config/api.js" defer></script>
-  <script src="src/app.js" defer></script>
-</head>
-<body>
-  <div class="shell">
-    <aside id="app-rail" class="rail">
-      <div class="rail-header"><a class="brand" href="#home" aria-label="BMRA Workspace home"><span class="brand-mark"><img src="assets/pctu-logo.png" alt=""></span><span class="brand-text">BMRA<br>Workspace</span></a><button id="toggle-menu" class="collapse-button rail-toggle" type="button" aria-controls="app-rail" aria-label="Collapse menu" aria-expanded="true" title="Collapse menu">‹</button></div>
-      <div class="rail-label">MODULES</div>
-      <button class="nav-item active" data-page="home" title="Overview"><span class="nav-icon">⌂</span><span class="nav-label">Overview</span></button>
-      <button class="nav-item" data-page="sanger" title="Sanger editor"><span class="nav-icon">≋</span><span class="nav-label">Sanger editor</span></button>
-      <div class="rail-bottom"><span class="status-dot"></span><span class="rail-bottom-text">Intranet workspace</span></div>
-    </aside>
-
-    <main class="main">
-      <header class="topbar"><div class="topbar-start"><button id="mobile-menu-toggle" class="collapse-button mobile-menu-toggle" type="button" aria-controls="app-rail" aria-label="Open menu" aria-expanded="false" title="Open menu">☰</button><span id="breadcrumb">Overview</span></div><span class="topbar-right">Linear DNA · Server projects</span></header>
-
-      <section id="home-page" class="page active">
-        <div class="hero-eyebrow">DEPARTMENT TOOLS</div>
-        <h1>BMRA Workspace</h1>
-        <p class="lead">A focused place to inspect annotated DNA and compare Sanger reads against a reference.</p>
-        <div class="module-grid">
-          <button id="open-sanger" class="module-card">
-            <span class="module-icon">≋</span>
-            <span class="module-category">AVAILABLE MODULE</span>
-            <strong>Sanger sequence editor</strong>
-            <span class="module-description">Import ApE, FASTA, ABI or sequence files. Review chromatograms and align one read at a time.</span>
-            <span class="module-link">Open module <span aria-hidden="true">↗</span></span>
-          </button>
-        </div>
-      </section>
-
       <section id="sanger-page" class="page">
         <div class="page-heading"><div><div class="hero-eyebrow">SEQUENCE ANALYSIS</div><h1>Sanger editor</h1><p class="lead">Import records, choose a reference, add features, and compare reads.</p></div></div>
         <form id="import-form" class="import-form"><label>Project<input id="import-project" value="default" required pattern="[A-Za-z0-9][A-Za-z0-9._-]*" title="Letters, numbers, dots, dashes, or underscores"></label><label>Sample folder ID<input id="import-name" required pattern="[A-Za-z0-9][A-Za-z0-9._-]*" title="Letters, numbers, dots, dashes, or underscores" placeholder="New sample folder"></label><label>Sequence or AB1 file<input id="file-input" type="file" required accept=".ape,.gb,.gbk,.fa,.fas,.fasta,.fna,.ab1,.seq"></label><button class="primary-button" type="submit">＋ Import file</button></form>
@@ -58,7 +20,3 @@
           </section>
         </div>
       </section>
-    </main>
-  </div>
-</body>
-</html>

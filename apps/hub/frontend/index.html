@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BMRA Workspace</title>
+  <link rel="stylesheet" href="/shared/style.css">
+  <script type="module" src="/hub.js"></script>
+</head>
+<body>
+  <div class="shell">
+    <aside id="app-rail" class="rail">
+      <div class="rail-header"><a class="brand" href="#home" aria-label="BMRA Workspace home"><span class="brand-mark"><img src="/shared/pctu-logo.png" alt=""></span><span class="brand-text">BMRA<br>Workspace</span></a><button id="toggle-menu" class="collapse-button rail-toggle" type="button" aria-controls="app-rail" aria-label="Collapse menu" aria-expanded="true" title="Collapse menu">‹</button></div>
+      <div class="rail-label">MODULES</div>
+      <button class="nav-item active" data-page="home" title="Overview"><span class="nav-icon">⌂</span><span class="nav-label">Overview</span></button>
+      <div id="module-navigation"></div>
+      <div class="rail-bottom"><span class="status-dot"></span><span class="rail-bottom-text">Intranet workspace</span></div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar"><div class="topbar-start"><button id="mobile-menu-toggle" class="collapse-button mobile-menu-toggle" type="button" aria-controls="app-rail" aria-label="Open menu" aria-expanded="false" title="Open menu">☰</button><span id="breadcrumb">Overview</span></div><span class="topbar-right">Linear DNA · Server projects</span></header>
+
+      <section id="home-page" class="page active">
+        <div class="hero-eyebrow">DEPARTMENT TOOLS</div>
+        <h1>BMRA Workspace</h1>
+        <p class="lead">A focused place to inspect annotated DNA and compare Sanger reads against a reference.</p>
+        <div class="module-grid">
+          <div id="module-cards"></div>
+        </div>
+      </section>
+
+      <div id="hub-message" class="message" hidden></div>
+      <div id="module-host"></div>
+    </main>
+  </div>
+</body>
+</html>

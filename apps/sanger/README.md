@@ -1,13 +1,7 @@
 # BMRA Sanger
 
-The first functional BMRA application. `backend/` is an independent FastAPI package; `frontend/` is the preserved native HTML/CSS/JavaScript browser app. The backend defaults to API-only mode and keeps the existing project filesystem format.
+Sanger owns a FastAPI backend in `backend/` and its browser screen in `frontend/module.html` and `frontend/src/app.js`. The shared Hub provides the Overview and navigation. Sanger uses the shared styles and API helpers in `packages/bmra_ui/frontend/` and calls `/api/sanger/v1/`.
 
-Import a sequence file and its same-stem `.ab1` into the same project in either order. The editor shows the verified chromatogram, and Alignment compares one selected read to a reference with an optional AB1 track. If the base calls cannot be mapped uniquely, the UI explains why the trace overlay is unavailable.
+For local development, run `bash scripts/setup-dev.sh` and `bash scripts/run-intranet.sh`. With `serve_frontend: true` in `backend/config/framework.yaml`, the source-checkout backend assembles and serves the Hub at `/` on the configured host and port. For the installed service, the frontend is published separately and `serve_frontend: false` is required.
 
-The editor chromatogram fills the available work panel and adjusts its visible base window when the panel is resized. The menu and project tree each have a collapse button to give the sequence and alignment views more room.
-
-From the repository root, run `bash scripts/setup-dev.sh`, then `bash scripts/run-intranet.sh` for the API at `127.0.0.1:8102`. Set `SANGER_SERVE_FRONTEND=true` for a same-origin development UI at `/apps/sanger/`, or run `bash scripts/run-sanger-frontend.sh` after setting a full API URL in `frontend/config/api.js` and an explicit `SANGER_CORS_ORIGINS` value.
-
-See the root [README](../../README.md) for API, storage, security and testing details.
-
-For a boot-enabled Linux backend service, see the [deployment guide](../../deploy/linux/README.md).
+Install only the Sanger API with `bash apps/sanger/deploy/linux/setup.sh --dry-run` followed by `sudo bash apps/sanger/deploy/linux/setup.sh`. Publish the shared Hub separately with `sudo bash deploy/linux/publish-frontend.sh`. See the [deployment guide](../../deploy/linux/README.md) for paths and prerequisites.

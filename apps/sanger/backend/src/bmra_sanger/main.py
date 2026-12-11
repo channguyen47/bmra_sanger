@@ -2,6 +2,8 @@
 
 import ipaddress
 import os
+import tempfile
+import importlib.util
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -66,12 +68,21 @@ def create_app(settings: SangerSettings | None = None) -> FastAPI:
         return RedirectResponse(f"{API_PREFIX}/docs")
 
     if settings.serve_frontend:
-        frontend_dir = Path(os.getenv("SANGER_FRONTEND_DIR", str(REPO_ROOT / "apps/sanger/frontend")))
-        application.mount("/apps/sanger", StaticFiles(directory=frontend_dir, html=True), name="sanger-frontend")
-
-        @application.get("/", include_in_schema=False)
-        def legacy_home():
-            return RedirectResponse("/apps/sanger/")
+        selected = os.getenv("SANGER_FRONTEND_DIR")
+        if selected:
+            frontend_dir = Path(selected)
+        elif (REPO_ROOT / "deploy/linux/configure.py").is_file():
+            temporary = tempfile.TemporaryDirectory(prefix="bmra-hub-")
+            application.state.frontend_temporary = temporary
+            script = REPO_ROOT / "deploy/linux/configure.py"
+            spec = importlib.util.spec_from_file_location("bmra_frontend_builder", script)
+            builder = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(builder)
+            frontend_dir = Path(temporary.name) / "site"
+            builder.build(frontend_dir)
+        else:
+            raise ValueError("SANGER_FRONTEND_DIR is required outside a source checkout")
+        application.mount("/", StaticFiles(directory=frontend_dir, html=True), name="hub-frontend")
 
     return application
 

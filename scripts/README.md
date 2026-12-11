@@ -1,5 +1,1 @@
-# Local test scripts
-
-`setup-dev.sh` creates an editable repository virtual environment. `run-intranet.sh` starts the local Sanger API; set `SANGER_SERVE_FRONTEND=true` to test the same-origin UI. `run-sanger-frontend.sh` serves the frontend alone for cross-origin tests. These scripts run from the checkout and do not install a host service.
-
-For an isolated, boot-enabled Linux service, use [`deploy/linux/setup.sh`](../deploy/linux/setup.sh).
+`setup-dev.sh` creates an editable repository virtual environment. `run-intranet.sh` starts the Sanger API using `apps/sanger/backend/config/framework.yaml`. With `serve_frontend: true`, it also assembles the shared Hub at `/`. The legacy standalone frontend runner is no longer part of the supported workflow. Host installation uses the Sanger API installer at `apps/sanger/deploy/linux/setup.sh`; publish the Hub with `deploy/linux/publish-frontend.sh`.

@@ -5,3 +5,12 @@ port: 8102
 allowed_cidrs: 127.0.0.0/8,10.10.20.0/24,::1/128
 cors_origins: ""
 serve_frontend: true
+
+# App metadata and deployment defaults.
+app_id: sanger
+name: Sanger editor
+description: Inspect sequences and compare Sanger reads.
+api_prefix: /api/sanger/v1
+ui_prefix: /apps/sanger/
+service_name: bmra-sanger
+release_root: /opt/bmra/apps/sanger/releases

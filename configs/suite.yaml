@@ -1,7 +1,0 @@
-# Planned application registry; only Sanger is implemented in Phase 0.
-applications:
-  sanger:
-    api_prefix: /api/sanger/v1
-    ui_prefix: /apps/sanger/
-    default_loopback_port: 8102
-    status: implemented

@@ -1,3 +1,4 @@
+# Reference only. apps/sanger/deploy/linux/setup.sh generates the installed unit from app config.
 [Unit]
 Description=BMRA Sanger API
 After=network.target

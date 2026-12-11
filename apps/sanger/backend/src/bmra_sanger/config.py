@@ -17,7 +17,7 @@ def _source_repo_root() -> Path | None:
 SOURCE_REPO_ROOT = _source_repo_root()
 REPO_ROOT = SOURCE_REPO_ROOT or Path.cwd()
 DEFAULT_CONFIG = REPO_ROOT / "apps/sanger/backend/config/framework.yaml"
-ALLOWED_KEYS = {"projects_dir", "host", "port", "allowed_cidrs", "cors_origins", "serve_frontend"}
+ALLOWED_KEYS = {"projects_dir", "host", "port", "allowed_cidrs", "cors_origins", "serve_frontend", "app_id", "name", "description", "api_prefix", "ui_prefix", "service_name", "release_root"}
 
 
 @dataclass(frozen=True)

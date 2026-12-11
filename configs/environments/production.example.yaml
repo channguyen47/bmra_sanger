@@ -1,3 +1,4 @@
-# Example only. Use an approved identity gateway and separate storage before restricted use.
+# Example installed profile; the installer reads /etc/bmra/sanger/framework.yaml.
 environment: production
+suite_config: configs/framework.yaml
 sanger_config: /etc/bmra/sanger/framework.yaml

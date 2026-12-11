@@ -1,33 +1,33 @@
-# Linux Sanger service installation
+# Independent Linux deployments for Sanger and the Hub
 
-The installer targets a Linux host with systemd, Python 3.11 or newer (with `venv` and pip), and access to the declared Python package dependencies. It installs the **Sanger API** as `bmra-sanger.service`, enabled at boot and bound to `127.0.0.1:8102`.
+`apps/sanger/deploy/linux/setup.sh` installs only the Sanger API. `deploy/linux/publish-frontend.sh` publishes the shared Hub and enabled app frontend files independently. Neither command installs another app API. The Sanger installer requires Python 3.11+, pip, systemd, and its package dependencies. Preview it first:
 
 ```bash
-bash deploy/linux/setup.sh --dry-run
-sudo bash deploy/linux/setup.sh
+bash apps/sanger/deploy/linux/setup.sh --dry-run
+sudo bash apps/sanger/deploy/linux/setup.sh
 ```
 
-Use `sudo bash deploy/linux/setup.sh --skip-legacy-data` to create empty project storage instead of copying `data/projects/`. On first install, a copy occurs only if the target is empty. The installer rejects symlinks in legacy data, verifies source and destination SHA-256 checksums, and leaves the source directory unchanged. A nonempty deployed project directory is never overwritten.
+The installer creates `/etc/bmra/sanger/framework.yaml` only if absent, preserves existing project data, and copies legacy `data/projects/` only when the target is empty. Use `--skip-legacy-data` to start with empty project storage. It verifies copied file checksums. Existing config is validated and preserved; backend startup and readiness are checked. A failed Sanger deployment restores the previous service release and unit.
 
 | Item | Location |
 | --- | --- |
-| Versioned releases | `/opt/bmra/apps/sanger/releases/` |
-| Selected release | `/opt/bmra/apps/sanger/current` |
-| Frontend static files | `/opt/bmra/apps/sanger/current/frontend/` |
-| Service unit | `/etc/systemd/system/bmra-sanger.service` |
-| Config | `/etc/bmra/sanger/framework.yaml` |
-| Project files | `/srv/bmra/data/sanger/projects/` |
-| Service account | `bmra-sanger` |
+| Sanger API releases | `/opt/bmra/apps/sanger/releases/` |
+| Current API release | `/opt/bmra/apps/sanger/current` |
+| Shared frontend releases | `/opt/bmra/frontend/releases/` |
+| Current frontend | `/opt/bmra/frontend/current` |
+| systemd unit | `/etc/systemd/system/bmra-sanger.service` |
+| Installed app config | `/etc/bmra/sanger/framework.yaml` |
+| Project storage | `/srv/bmra/data/sanger/projects/` |
 
-The installer preserves an existing config's content and sets its permissions to `root:bmra-sanger 0640`. Its `projects_dir`, host, port and frontend mode must match the service unit's storage and loopback settings; the installer stops with an error if they differ. Re-running against unchanged source reuses the same release. On a failed restart or readiness check, the installer restores the previous release link and unit. It does not delete project data or config.
+The installed config controls the Sanger bind address, port, project directory, and app release root. The service name remains `bmra-sanger` for this installer. App paths are validated within `/opt/bmra/apps/sanger/` and `/srv/bmra/data/sanger/`. The root `configs/framework.yaml` controls the shared frontend release path and enabled module list. Each future app needs its own backend installer and unit; the Sanger installer never installs other APIs.
 
-Verify after installation:
+Install or update the Hub independently, after the API service it calls is available:
 
 ```bash
-systemctl is-enabled bmra-sanger.service
-systemctl status bmra-sanger.service
-curl --noproxy '*' -fsS http://127.0.0.1:8102/api/sanger/v1/health/ready
-journalctl -u bmra-sanger.service -n 50 --no-pager
+bash deploy/linux/publish-frontend.sh --dry-run
+sudo bash deploy/linux/publish-frontend.sh
 ```
 
-The frontend is copied into the release for a separately configured Nginx gateway. The installer does not start a separate frontend process or enable Nginx. The [Nginx fragment](../../infrastructure/nginx/sanger.example.conf) needs an authenticated HTTPS gateway before serving restricted research data. The API itself still lacks per-user and per-project authorization.
+Neither script installs or enables Nginx. Configure an authenticated HTTPS gateway using the [Nginx example](../../infrastructure/nginx/sanger.example.conf), which serves `/opt/bmra/frontend/current` and proxies `/api/sanger/v1/` to the configured Sanger listener. Update its proxy address if the installed bind address or port differs from `127.0.0.1:8102`. The API has no per-user or per-project authorization yet.
+
+Verify the service with `systemctl status bmra-sanger.service` and `journalctl -u bmra-sanger.service -n 50 --no-pager`. The readiness endpoint is `/api/sanger/v1/health/ready` on the configured backend listener.

@@ -1,3 +1,3 @@
-# bmra_ui (planned)
+# Shared BMRA frontend assets
 
-Reserved for shared frontend assets after two native frontends establish stable common components. No build toolchain or runtime dependency exists in Phase 0.
+`frontend/assets/` contains the common stylesheet, logo, API request helper, and message helper used by the Hub and app modules. Changes here are published with the static Hub release and do not require restarting an API service. App-specific screens and data visualization remain under `apps/<id>/frontend/`.

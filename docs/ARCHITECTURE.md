@@ -4,7 +4,7 @@
 
 ## Scope and application boundaries
 
-The repository is a modular monorepo. `apps/sanger` is the only functional application. `apps/hub`, `apps/sequence`, `apps/ngs`, `apps/protocol`, `apps/budget` and `apps/catalog` each have a short responsibility statement and no runtime. The public student portal belongs in a separately deployed project with reviewed publication assets only.
+The repository is a modular monorepo. `apps/sanger` is the only functional API application. The Hub frontend is implemented as a shared shell and module registry. `apps/hub`, `apps/sequence`, `apps/ngs`, `apps/protocol`, `apps/budget` and `apps/catalog` each have a short responsibility statement and no runtime. The public student portal belongs in a separately deployed project with reviewed publication assets only.
 
 Sanger currently owns its imported files and editable records. It can import an annotated reference and reads because the pre-refactor UI supports both. A future Sequence Editor will own curated reference records; Sanger will import a copy with provenance instead of reading Sequence's database. No application may import another application's private Python modules or access its database directly.
 
@@ -20,7 +20,7 @@ apps/sanger/
     main.py       FastAPI application factory
   backend/config/ example settings
   backend/tests/  service and legacy-data checks
-  frontend/       independent native HTML/CSS/JavaScript app
+  frontend/       Sanger-owned screen and browser behavior
 packages/
   bmra_bio/       scientific models, parsing, annotations, pairwise alignment
   bmra_core/      shared flat config reader
@@ -29,7 +29,7 @@ packages/
   bmra_ui/        documented placeholder
 ```
 
-Each implemented package has its own build metadata and tests. `bmra_bio` imports Biopython and Pydantic but neither FastAPI nor Sanger storage. `bmra_core` and `bmra_contracts` contain only code used or justified in this phase. There is no shared runtime service, database or frontend framework.
+Each implemented package has its own build metadata and tests. `bmra_bio` imports Biopython and Pydantic but neither FastAPI nor Sanger storage. `bmra_core` and `bmra_contracts` contain only code used or justified in this phase. There is no shared backend runtime service, database or JavaScript framework. The Hub frontend uses shared static assets from `bmra_ui`.
 
 ```mermaid
 flowchart LR
@@ -48,9 +48,9 @@ The browser calls the API; the API invokes the Sanger service; the service uses 
 
 The Sanger API is registered under `/api/sanger/v1/`. The old `/api/...` routes are retained as undocumented aliases for the current UI and existing clients. Versioned endpoints include `/records`, `/records/import`, `/records/features`, `/align`, `/health/live`, `/health/ready` and `/info`. OpenAPI and Swagger UI are at `/api/sanger/v1/openapi.json` and `/api/sanger/v1/docs`. A `/docs` redirect remains for existing users. Application and validation errors use an `error.code` and `error.message` envelope.
 
-The backend's `create_app()` defaults to API-only operation. The native frontend lives in `apps/sanger/frontend` and is not included in the backend wheel. In source-checkout development, `SANGER_SERVE_FRONTEND=true` mounts it under `/apps/sanger/`; in deployment, Nginx can serve those files separately. The frontend uses `config/api.js` to set its API base URL, allowing same-origin or independently hosted deployment. `SANGER_CORS_ORIGINS` accepts exact origins and defaults to none; wildcard origins are rejected. CORS controls browser access only and does not provide authentication.
+The Hub frontend at `apps/hub/frontend` owns the Overview, navigation and shared shell. `configs/framework.yaml` lists enabled app modules. Each app owns a `frontend/module.html` fragment and JavaScript module; Sanger's module calls `/api/sanger/v1`. Shared CSS, branding and API helpers are in `packages/bmra_ui/frontend`. The frontend assembler copies the enabled modules into one static release at `/opt/bmra/frontend/current`. In a source checkout, `serve_frontend: true` lets Sanger mount an assembled Hub at `/`; the installed systemd service remains API-only and Nginx serves the static release. Same-origin API paths need no CORS; CORS remains available for explicitly configured independent origins.
 
-The existing browser layout, sequence wrapping, annotation tracks, substitutions and pairwise alignment presentation are retained. There is no React build, frontend credential store or shared frontend runtime.
+The Sanger browser screen, sequence wrapping, annotation tracks, substitutions and pairwise alignment presentation are retained. Shared shell and styles are published with the Hub; app-specific Sanger styles stay in its frontend directory. There is no React build, frontend credential store or shared frontend runtime.
 
 ## Current storage and scientific behavior
 
@@ -68,9 +68,9 @@ Current model behavior is intentionally compatible with the old API:
 
 ## Configuration and deployment
 
-Source-checkout defaults are in `apps/sanger/backend/config/framework.example.yaml`: `127.0.0.1:8102`, localhost CIDRs and the preserved `data/projects/` path. The obsolete root `config/` and `src/` folders have been removed. Production wheel installs require `BMRA_SANGER_CONFIG` pointing to a real external config file, with an absolute storage path. Environment overrides are documented in the root README and `.env.example`.
+Source-checkout settings are in `apps/sanger/backend/config/framework.yaml`. The current local file binds `10.10.20.11:8102` and enables frontend serving; the installer creates its own production file at `/etc/bmra/sanger/framework.yaml` with loopback defaults if absent. `configs/framework.yaml` controls the shared Hub release and module list. The obsolete root `config/` and `src/` folders have been removed. Production wheel installs require `BMRA_SANGER_CONFIG` pointing to a real external config file, with an absolute storage path. Environment overrides are documented in the root README and Sanger's `.env.example`.
 
-The proposed first host is Ubuntu/Linux with Nginx, independent systemd services and application-specific Python environments. The [Linux installer](../deploy/linux/setup.sh) builds and selects an isolated Sanger release, prepares app-owned data, installs the [systemd unit](../infrastructure/systemd/bmra-sanger.service.example), enables auto-start and checks loopback readiness. The [Nginx fragment](../infrastructure/nginx/sanger.example.conf) preserves the `/api/sanger/v1/` prefix and serves static frontend files; it requires an external verified authentication-gate include and is not enabled by the installer. No host installation has been run from this workspace. The Docker directory is a placeholder, not a second active deployment profile. Future apps will receive their own ports, dependencies, configs and storage when implemented.
+The proposed first host is Ubuntu/Linux with Nginx, independent systemd services and application-specific Python environments. The [Sanger installer](../apps/sanger/deploy/linux/setup.sh) builds only the Sanger API release, prepares Sanger-owned data, generates its systemd unit from installed config, enables auto-start and checks API readiness. The [Hub publisher](../deploy/linux/publish-frontend.sh) separately publishes the shared static frontend release without restarting API services. The [Nginx fragment](../infrastructure/nginx/sanger.example.conf) serves the Hub and preserves the `/api/sanger/v1/` prefix; it requires an external verified authentication-gate include and is not enabled by the installer. No host installation has been run from this workspace. The Docker directory is a placeholder, not a second active deployment profile. Future apps will receive their own ports, dependencies, configs and storage when implemented.
 
 The current one-host design is not highly available. For a future app, add its own backend and native frontend while following these path and ownership conventions; integration begins with versioned file/artifact exchange, then authenticated APIs only for proven workflows. No central database or event bus is required by Phase 0.
 
