@@ -9,14 +9,14 @@ from bmra_core.config import read_flat_config
 
 def _source_repo_root() -> Path | None:
     for candidate in Path(__file__).resolve().parents:
-        if (candidate / "apps/sanger/backend/config/framework.example.yaml").is_file():
+        if (candidate / "apps/sanger/backend/config/framework.yaml").is_file():
             return candidate
     return None
 
 
 SOURCE_REPO_ROOT = _source_repo_root()
 REPO_ROOT = SOURCE_REPO_ROOT or Path.cwd()
-DEFAULT_CONFIG = REPO_ROOT / "apps/sanger/backend/config/framework.example.yaml"
+DEFAULT_CONFIG = REPO_ROOT / "apps/sanger/backend/config/framework.yaml"
 ALLOWED_KEYS = {"projects_dir", "host", "port", "allowed_cidrs", "cors_origins", "serve_frontend"}
 
 
