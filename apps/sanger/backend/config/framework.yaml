@@ -1,5 +1,6 @@
-# Development defaults. Production must provide a dedicated config and storage root.
+# Sanger settings used by local hosting and the installed service.
 projects_dir: data/projects
+deploy_projects_dir: /srv/bmra/data/sanger/projects
 host: 10.10.20.11
 port: 8102
 allowed_cidrs: 127.0.0.0/8,10.10.20.0/24,::1/128

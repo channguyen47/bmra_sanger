@@ -10,21 +10,12 @@ release_root="/opt/bmra/apps/sanger/releases"
 current_link="/opt/bmra/apps/sanger/current"
 pending_link="$current_link.pending.$$"
 unit_file="/etc/systemd/system/$service_name"
-config_dir="/etc/bmra/sanger"
-config_file="$config_dir/framework.yaml"
+config_file="$repo_root/apps/sanger/backend/config/framework.yaml"
 data_root="/srv/bmra/data/sanger"
 projects_dir="$data_root/projects"
 state_dir="/var/lib/bmra/sanger"
-python_bin=python3
-if [[ -v BMRA_PYTHON ]]; then python_bin="$BMRA_PYTHON"; fi
-# Existing installed config controls this app's release and storage locations.
-if [[ -f "$config_file" && ! -L "$config_file" ]]; then
-    release_root="$("$python_bin" "$repo_root/deploy/linux/configure.py" field release_root --config "$config_file")"
-    projects_dir="$("$python_bin" "$repo_root/deploy/linux/configure.py" field projects_dir --config "$config_file")"
-    data_root="$(dirname "$projects_dir")"
-    current_link="${release_root%/releases}/current"
-    pending_link="$current_link.pending.$$"
-fi
+# sudo may use a different PATH and an older system python3.
+python_bin="${BMRA_PYTHON:-$repo_root/.venv/bin/python3}"
 dry_run=false
 skip_legacy_data=false
 
@@ -33,9 +24,9 @@ usage() {
 Usage: bash apps/sanger/deploy/linux/setup.sh --dry-run
        sudo bash apps/sanger/deploy/linux/setup.sh [--skip-legacy-data]
 
-Build an isolated Sanger release, install its systemd unit and enable it at
-boot. Existing config and project data are preserved. On a first install,
-data/projects/ is copied when the target is empty.
+Build an isolated Sanger release from the repository config, install its
+systemd unit and enable it at boot. Project data are preserved. On a first
+install, data/projects/ is copied when the target is empty.
 USAGE
 }
 
@@ -53,9 +44,23 @@ for argument in "$@"; do
     esac
 done
 
+[[ -n "$python_bin" ]] || fail "Python 3.11 or newer was not found; set BMRA_PYTHON to an absolute interpreter path"
 command -v "$python_bin" >/dev/null || fail "Python executable not found: $python_bin"
-"$python_bin" -c 'import sys; assert sys.version_info >= (3, 11)' ||
-    fail "Python 3.11 or newer is required"
+if ! "$python_bin" -c 'import sys; sys.exit(sys.version_info < (3, 11))' >/dev/null 2>&1; then
+    fail "Python 3.11 or newer is required; selected $python_bin ($("$python_bin" --version 2>&1))"
+fi
+# The app-owned repository file is the only configuration source.
+[[ -f "$config_file" && ! -L "$config_file" ]] || fail "Missing or symlinked app config: $config_file"
+"$python_bin" "$repo_root/deploy/linux/configure.py" validate --config "$config_file" >/dev/null
+release_root="$("$python_bin" "$repo_root/deploy/linux/configure.py" field release_root --config "$config_file")"
+projects_dir="$("$python_bin" "$repo_root/deploy/linux/configure.py" field deploy_projects_dir --config "$config_file")"
+serve_frontend="$("$python_bin" "$repo_root/deploy/linux/configure.py" field serve_frontend --config "$config_file")"
+if [[ "$serve_frontend" == "true" ]]; then
+    frontend_current="$("$python_bin" "$repo_root/deploy/linux/configure.py" suite-field frontend_current)"
+fi
+data_root="$(dirname "$projects_dir")"
+current_link="${release_root%/releases}/current"
+pending_link="$current_link.pending.$$"
 
 release_id="$("$python_bin" - "$repo_root" <<'PY'
 import hashlib
@@ -85,10 +90,12 @@ PY
 release_dir="$release_root/$release_id"
 
 if [[ "$dry_run" == true ]]; then
+    printf 'Python: %s (%s)\n' "$python_bin" "$("$python_bin" --version)"
     printf 'Release: %s\n' "$release_dir"
     printf 'Service: %s (enabled at boot)\n' "$service_name"
-    printf 'Config: %s (created only if absent)\n' "$config_file"
+    printf 'Config source: %s\n' "$config_file"
     printf 'Project data: %s (existing data preserved)\n' "$projects_dir"
+    if [[ "$serve_frontend" == "true" ]]; then printf 'Frontend: %s (publish before setup)\n' "$frontend_current"; fi
     if [[ "$skip_legacy_data" == false && -d "$repo_root/data/projects" ]]; then
         printf 'Legacy data: copy %s/data/projects/ if the target is empty\n' "$repo_root"
     fi
@@ -96,6 +103,9 @@ if [[ "$dry_run" == true ]]; then
 fi
 
 [[ "$EUID" -eq 0 ]] || fail "Run with sudo or as root"
+if [[ "$serve_frontend" == "true" && ! -f "$frontend_current/.complete" ]]; then
+    fail "Frontend release missing at $frontend_current; run sudo bash deploy/linux/publish-frontend.sh first"
+fi
 [[ -d /run/systemd/system ]] || fail "This host is not running systemd"
 for required in systemctl flock useradd groupadd getent install curl; do
     command -v "$required" >/dev/null || fail "Missing required command: $required"
@@ -116,7 +126,6 @@ fi
 if [[ -e "$unit_file" ]] && ! grep -q '^Description=BMRA Sanger API$' "$unit_file"; then
     fail "$unit_file belongs to an unrecognized service"
 fi
-[[ ! -L "$config_file" ]] || fail "Refusing symlinked configuration: $config_file"
 [[ ! -L "$release_dir" ]] || fail "Refusing symlinked release directory: $release_dir"
 [[ ! -L "$data_root" ]] || fail "Refusing symlinked data root: $data_root"
 
@@ -184,10 +193,11 @@ if [[ ! -d "$release_dir" ]]; then
         "$repo_root/packages/bmra_bio" \
         "$repo_root/packages/bmra_contracts" \
         "$repo_root/apps/sanger/backend"
-    install -d -m 0755 "$release_dir/backend"
+    install -d -m 0755 "$release_dir/backend/config"
     new_release=true
     "$python_bin" -m venv "$release_dir/backend/.venv"
     "$release_dir/backend/.venv/bin/python" -m pip install "$work_dir"/wheels/*.whl
+    install -m 0644 "$config_file" "$release_dir/backend/config/framework.yaml"
     chown -R root:root "$release_dir"
     chmod -R go-w "$release_dir"
     touch "$release_dir/.complete"
@@ -208,44 +218,14 @@ id -nG "$service_user" | tr ' ' '\n' | grep -qx "$service_user" ||
     fail "Existing $service_user account is not in the $service_user group"
 install -d -m 0750 -o "$service_user" -g "$service_user" "$state_dir"
 install -d -m 0750 -o root -g "$service_user" "$data_root"
-install -d -m 0750 -o root -g "$service_user" "$config_dir"
-
-if [[ ! -e "$config_file" ]]; then
-    cat > "$work_dir/framework.yaml" <<'YAML'
-projects_dir: /srv/bmra/data/sanger/projects
-host: 127.0.0.1
-port: 8102
-allowed_cidrs: 127.0.0.0/8,::1/128
-cors_origins: ""
-serve_frontend: false
-YAML
-    cat >> "$work_dir/framework.yaml" <<'YAML'
-app_id: sanger
-name: Sanger editor
-description: Inspect sequences and compare Sanger reads.
-api_prefix: /api/sanger/v1
-ui_prefix: /apps/sanger/
-service_name: bmra-sanger
-release_root: /opt/bmra/apps/sanger/releases
-YAML
-    install -m 0640 -o root -g "$service_user" "$work_dir/framework.yaml" "$config_file"
-    printf 'Created %s\n' "$config_file"
-fi
-chown "root:$service_user" "$config_file"
-chmod 0640 "$config_file"
-
-env -i PATH="$PATH" BMRA_SANGER_CONFIG="$config_file" \
+env -i PATH="$PATH" BMRA_SANGER_CONFIG="$release_dir/backend/config/framework.yaml" SANGER_PROJECTS_DIR="$projects_dir" \
     "$release_dir/backend/.venv/bin/python" - <<'PY'
 from pathlib import Path
 from bmra_sanger.config import load_settings
 
 settings = load_settings()
-if settings.serve_frontend:
-    raise SystemExit("Set serve_frontend: false; the frontend is deployed by the Hub installer")
 PY
 
-"$python_bin" "$repo_root/deploy/linux/configure.py" validate --config "$config_file"
-configured_release_root="$("$python_bin" "$repo_root/deploy/linux/configure.py" field release_root --config "$config_file")"
 [[ "$("$python_bin" "$repo_root/deploy/linux/configure.py" field service_name --config "$config_file")" == "bmra-sanger" ]] || fail "This installer manages bmra-sanger only"
 bind_host="$("$python_bin" "$repo_root/deploy/linux/configure.py" field host --config "$config_file")"
 port="$("$python_bin" "$repo_root/deploy/linux/configure.py" field port --config "$config_file")"
@@ -294,7 +274,7 @@ else
 fi
 
 deployment_started=true
-"$python_bin" "$repo_root/deploy/linux/configure.py" render-unit --config "$config_file" > "$work_dir/bmra-sanger.service"
+"$python_bin" "$repo_root/deploy/linux/configure.py" render-unit "$current_link/backend/config/framework.yaml" --config "$config_file" > "$work_dir/bmra-sanger.service"
 install -m 0644 "$work_dir/bmra-sanger.service" "$unit_file"
 ln -s "$release_dir" "$pending_link"
 mv -Tf "$pending_link" "$current_link"

@@ -33,7 +33,7 @@ def absolute(value):
 
 def app_values(path):
     raw = flat(path)
-    allowed = {'projects_dir', 'host', 'port', 'allowed_cidrs', 'cors_origins', 'serve_frontend', 'app_id', 'name', 'description', 'api_prefix', 'ui_prefix', 'service_name', 'release_root'}
+    allowed = {'projects_dir', 'deploy_projects_dir', 'host', 'port', 'allowed_cidrs', 'cors_origins', 'serve_frontend', 'app_id', 'name', 'description', 'api_prefix', 'ui_prefix', 'service_name', 'release_root'}
     if set(raw) - allowed:
         raise ValueError(f'Unknown app fields: {sorted(set(raw) - allowed)}')
     name = raw.get('app_id', 'sanger')
@@ -55,12 +55,13 @@ def app_values(path):
     release_root = absolute(raw.get('release_root', f'/opt/bmra/apps/{name}/releases'))
     if not release_root.startswith(f'/opt/bmra/apps/{name}/') or not release_root.endswith('/releases'):
         raise ValueError('release_root must be an app-owned /opt/bmra/apps/<id>/.../releases path')
-    projects = raw.get('projects_dir', f'/srv/bmra/data/{name}/projects')
-    if projects.startswith('/') and not projects.startswith(f'/srv/bmra/data/{name}/'):
-        raise ValueError('projects_dir must be under /srv/bmra/data/<id>/')
+    projects = raw.get('deploy_projects_dir', f'/srv/bmra/data/{name}/projects')
+    absolute(projects)
+    if not projects.startswith(f'/srv/bmra/data/{name}/'):
+        raise ValueError('deploy_projects_dir must be under /srv/bmra/data/<id>/')
     return {**raw, 'app_id': name, 'name': raw.get('name', name.title()), 'description': raw.get('description', ''), 'port': str(port), 'host': host, 'service_name': service,
             'api_prefix': api, 'ui_prefix': ui, 'release_root': release_root,
-            'projects_dir': projects}
+            'deploy_projects_dir': projects}
 
 
 def suite_values():
@@ -115,7 +116,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('command', choices=['field', 'suite-field', 'render-unit', 'build-frontend', 'frontend-id', 'validate'])
     parser.add_argument('argument', nargs='?')
-    parser.add_argument('--config', default='/etc/bmra/sanger/framework.yaml')
+    parser.add_argument('--config', default=str(ROOT / 'apps/sanger/backend/config/framework.yaml'))
     args = parser.parse_args()
     if args.command == 'suite-field':
         values, _, root, current = suite_values()
@@ -133,12 +134,15 @@ def main():
         if args.command == 'field':
             print(app[args.argument])
         elif args.command == 'validate':
-            absolute(app['projects_dir'])
+            absolute(app['deploy_projects_dir'])
             print('Configuration valid')
         elif args.command == 'render-unit':
             release = app['release_root'].removesuffix('/releases')
-            config = absolute(args.config)
-            data_root = str(Path(absolute(app['projects_dir'])).parent)
+            config = absolute(args.argument) if args.argument else str(Path(app['release_root']).parent / 'current/backend/config/framework.yaml')
+            data_root = str(Path(app['deploy_projects_dir']).parent)
+            frontend_env = ''
+            if app.get('serve_frontend', 'false').lower() in {'1', 'true', 'yes'}:
+                frontend_env = f"Environment=SANGER_FRONTEND_DIR={suite_values()[3]}\n"
             print(f'''[Unit]
 Description=BMRA Sanger API
 After=network.target
@@ -149,7 +153,8 @@ User=bmra-sanger
 Group=bmra-sanger
 WorkingDirectory={release}/current/backend
 Environment=BMRA_SANGER_CONFIG={config}
-ExecStart={release}/current/backend/.venv/bin/uvicorn bmra_sanger.main:app --host {app['host']} --port {app['port']}
+Environment=SANGER_PROJECTS_DIR={app['deploy_projects_dir']}
+{frontend_env}ExecStart={release}/current/backend/.venv/bin/uvicorn bmra_sanger.main:app --host {app['host']} --port {app['port']}
 Restart=on-failure
 RestartSec=3
 UMask=0027

@@ -8,7 +8,8 @@ Type=simple
 User=bmra-sanger
 Group=bmra-sanger
 WorkingDirectory=/opt/bmra/apps/sanger/current/backend
-Environment=BMRA_SANGER_CONFIG=/etc/bmra/sanger/framework.yaml
+Environment=BMRA_SANGER_CONFIG=/opt/bmra/apps/sanger/current/backend/config/framework.yaml
+Environment=SANGER_PROJECTS_DIR=/srv/bmra/data/sanger/projects
 ExecStart=/opt/bmra/apps/sanger/current/backend/.venv/bin/uvicorn bmra_sanger.main:app --host 127.0.0.1 --port 8102
 Restart=on-failure
 RestartSec=3
