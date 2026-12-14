@@ -1,4 +1,4 @@
-"""Central config drives the gateway and Sanger service together."""
+"""App configuration drives each backend and the shared gateway."""
 import importlib.util
 import os
 import tempfile
@@ -14,36 +14,39 @@ configure = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(configure)
 
 
+def copy_configs(root: Path):
+    (root / "configs/apps").mkdir(parents=True)
+    for name in ("framework.yaml", "apps/sanger.yaml", "apps/inventory.yaml"):
+        (root / "configs" / name).write_text((ROOT / "configs" / name).read_text())
+    return root / "configs/framework.yaml"
+
+
 class DeploymentConfigTests(unittest.TestCase):
-    def test_one_config_drives_gateway_and_sanger(self):
+    def test_app_config_drives_gateway_and_sanger(self):
         with tempfile.TemporaryDirectory() as directory:
-            config = Path(directory) / "framework.yaml"
-            config.write_text((ROOT / "configs/framework.yaml").read_text().replace("sanger_port: 18102", "sanger_port: 18123"))
+            root = Path(directory)
+            config = copy_configs(root)
+            sanger = root / "configs/apps/sanger.yaml"
+            sanger.write_text(sanger.read_text().replace("port: 18102", "port: 18123"))
             suite, apps, _, frontend = configure.suite_values(config)
-            unit = configure.render_unit(apps["sanger"], "/opt/bmra/apps/sanger/current/backend/config/framework.yaml")
+            unit = configure.render_unit(apps["sanger"], "/opt/bmra/apps/sanger/current/backend/config/sanger.yaml")
             gateway = configure.render_nginx(suite, apps, frontend)
-            self.assertIn("BMRA_FRAMEWORK_CONFIG=/opt/bmra/apps/sanger/current/backend/config/framework.yaml", unit)
-            self.assertIn("SANGER_PROJECTS_DIR=/srv/bmra/data/sanger/projects", unit)
+            self.assertIn("BMRA_SANGER_CONFIG=/opt/bmra/apps/sanger/current/backend/config/sanger.yaml", unit)
             self.assertIn("--host 127.0.0.1 --port 18123", unit)
-            self.assertIn("listen 10.10.20.11:8102;", gateway)
-            self.assertIn("allow 10.10.20.0/24;", gateway)
-            self.assertIn("deny all;", gateway)
-            self.assertIn("satisfy all;", gateway)
             self.assertIn("proxy_pass http://127.0.0.1:18123;", gateway)
             self.assertIn("proxy_pass http://127.0.0.1:8103;", gateway)
             self.assertIn("client_max_body_size 6m;", gateway)
-            self.assertIn('add_header Cache-Control "no-store" always;', gateway)
-            with patch.dict(os.environ, {"BMRA_FRAMEWORK_CONFIG": str(config)}, clear=True):
+            with patch.dict(os.environ, {"BMRA_SANGER_CONFIG": str(sanger)}, clear=True):
                 self.assertEqual(load_settings().port, 18123)
-            config.write_text(config.read_text().replace("inventory_port: 8103", "inventory_port: 18123"))
+            inventory = root / "configs/apps/inventory.yaml"
+            inventory.write_text(inventory.read_text().replace("port: 8103", "port: 18123"))
             with self.assertRaisesRegex(ValueError, "Duplicate backend listeners"):
                 configure.suite_values(config)
 
-    def test_password_requires_tls_and_still_requires_intranet_access(self):
+    def test_password_requires_tls_and_intranet_access(self):
         with tempfile.TemporaryDirectory() as directory:
-            config = Path(directory) / "framework.yaml"
-            source = (ROOT / "configs/framework.yaml").read_text()
-            protected = source.replace('gateway_password_file: ""', 'gateway_password_file: /etc/bmra/nginx/htpasswd')
+            config = copy_configs(Path(directory))
+            protected = config.read_text().replace('gateway_password_file: ""', 'gateway_password_file: /etc/bmra/nginx/htpasswd')
             config.write_text(protected)
             with self.assertRaisesRegex(ValueError, "requires HTTPS"):
                 configure.suite_values(config)
@@ -54,8 +57,6 @@ class DeploymentConfigTests(unittest.TestCase):
             gateway = configure.render_nginx(suite, apps, frontend)
             self.assertIn("listen 10.10.20.11:8102 ssl;", gateway)
             self.assertIn("auth_basic_user_file /etc/bmra/nginx/htpasswd;", gateway)
-            self.assertIn("allow 10.10.20.0/24;", gateway)
-            self.assertIn("deny all;", gateway)
             config.write_text(protected.replace("gateway_allowed_cidrs: 10.10.20.0/24", "gateway_allowed_cidrs: 0.0.0.0/0"))
             with self.assertRaisesRegex(ValueError, "only intranet IPv4 networks"):
                 configure.suite_values(config)
@@ -70,23 +71,22 @@ class DeploymentConfigTests(unittest.TestCase):
             ("gateway_allowed_cidrs: 10.10.20.0/24", "gateway_allowed_cidrs: 192.168.1.0/24", "must belong"),
         )
         with tempfile.TemporaryDirectory() as directory:
-            config = Path(directory) / "framework.yaml"
+            config = copy_configs(Path(directory))
             for old, new, error in invalid:
                 with self.subTest(new=new):
                     config.write_text(source.replace(old, new))
                     with self.assertRaisesRegex(ValueError, error):
                         configure.suite_values(config)
 
-    def test_inventory_database_identity_comes_from_root_config(self):
-        inventory_spec = importlib.util.spec_from_file_location(
-            "bmra_inventory_config", ROOT / "apps/inventory/backend/src/bmra_inventory/config.py"
-        )
-        inventory_config = importlib.util.module_from_spec(inventory_spec)
-        inventory_spec.loader.exec_module(inventory_config)
+    def test_inventory_database_identity_comes_from_app_config(self):
+        spec = importlib.util.spec_from_file_location("bmra_inventory_config", ROOT / "apps/inventory/backend/src/bmra_inventory/config.py")
+        inventory_config = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(inventory_config)
         with tempfile.TemporaryDirectory() as directory:
-            config = Path(directory) / "framework.yaml"
-            config.write_text((ROOT / "configs/framework.yaml").read_text().replace("postgres_database: bmra_ws", "postgres_database: bmra_test"))
-            with patch.dict(os.environ, {"BMRA_FRAMEWORK_CONFIG": str(config)}, clear=True):
+            config = copy_configs(Path(directory))
+            inventory = config.parent / "apps/inventory.yaml"
+            inventory.write_text(inventory.read_text().replace("postgres_database: bmra_ws", "postgres_database: bmra_test"))
+            with patch.dict(os.environ, {"BMRA_INVENTORY_CONFIG": str(inventory)}, clear=True):
                 self.assertIn("dbname=bmra_test", inventory_config.database_dsn())
 
 

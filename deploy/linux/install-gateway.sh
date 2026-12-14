@@ -31,13 +31,18 @@ if [[ -n "$password_file" && ! -s "$password_file" ]]; then
     exit 1
 fi
 [[ -f "$frontend/.complete" ]] || { printf 'Publish the Hub first: %s\n' "$frontend" >&2; exit 1; }
-sanger_host="$(python3 "$renderer" field host --config "$config")"
-sanger_port="$(python3 "$renderer" field port --config "$config")"
-if ! curl --fail --silent --noproxy '*' --max-time 3 \
-    "http://${sanger_host}:${sanger_port}/api/sanger/v1/health/ready" >/dev/null; then
-    printf 'Sanger API is not ready on its loopback listener\n' >&2
-    exit 1
-fi
+modules="$(python3 "$renderer" suite-field modules --config "$config")"
+IFS=, read -ra app_ids <<< "$modules"
+for app_id in "${app_ids[@]}"; do
+    app_id="${app_id// /}"
+    app_host="$(python3 "$renderer" field host --app "$app_id" --config "$config")"
+    app_port="$(python3 "$renderer" field port --app "$app_id" --config "$config")"
+    if ! curl --fail --silent --noproxy '*' --max-time 3 \
+        "http://${app_host}:${app_port}/api/${app_id}/v1/health/ready" >/dev/null; then
+        printf '%s API is not ready on its loopback listener\n' "$app_id" >&2
+        exit 1
+    fi
+done
 if [[ -L "$target" || ( -e "$target" && ! -f "$target" ) ]]; then
     printf 'Refusing non-file gateway config: %s\n' "$target" >&2
     exit 1

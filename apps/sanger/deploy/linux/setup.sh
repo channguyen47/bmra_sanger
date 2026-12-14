@@ -10,7 +10,8 @@ release_root="/opt/bmra/apps/sanger/releases"
 current_link="/opt/bmra/apps/sanger/current"
 pending_link="$current_link.pending.$$"
 unit_file="/etc/systemd/system/$service_name"
-config_file="$repo_root/configs/framework.yaml"
+config_file="$repo_root/configs/apps/sanger.yaml"
+framework_file="$repo_root/configs/framework.yaml"
 data_root="/srv/bmra/data/sanger"
 projects_dir="$data_root/projects"
 state_dir="/var/lib/bmra/sanger"
@@ -49,11 +50,10 @@ command -v "$python_bin" >/dev/null || fail "Python executable not found: $pytho
 if ! "$python_bin" -c 'import sys; sys.exit(sys.version_info < (3, 11))' >/dev/null 2>&1; then
     fail "Python 3.11 or newer is required; selected $python_bin ($("$python_bin" --version 2>&1))"
 fi
-# The root framework file is the only committed configuration source.
-[[ -f "$config_file" && ! -L "$config_file" ]] || fail "Missing or symlinked framework config: $config_file"
-"$python_bin" "$repo_root/deploy/linux/configure.py" validate --config "$config_file" >/dev/null
-release_root="$("$python_bin" "$repo_root/deploy/linux/configure.py" field release_root --config "$config_file")"
-projects_dir="$("$python_bin" "$repo_root/deploy/linux/configure.py" field deploy_projects_dir --config "$config_file")"
+[[ -f "$config_file" && ! -L "$config_file" ]] || fail "Missing or symlinked Sanger config: $config_file"
+"$python_bin" "$repo_root/deploy/linux/configure.py" validate --config "$framework_file" >/dev/null
+release_root="$("$python_bin" "$repo_root/deploy/linux/configure.py" field release_root --config "$framework_file")"
+projects_dir="$("$python_bin" "$repo_root/deploy/linux/configure.py" field deploy_projects_dir --config "$framework_file")"
 data_root="$(dirname "$projects_dir")"
 current_link="${release_root%/releases}/current"
 pending_link="$current_link.pending.$$"
@@ -80,7 +80,7 @@ for part in parts:
         digest.update(path.relative_to(root).as_posix().encode())
         digest.update(b"\0")
         digest.update(path.read_bytes())
-digest.update((root / "configs/framework.yaml").read_bytes())
+digest.update((root / "configs/apps/sanger.yaml").read_bytes())
 print(f"{version}-{digest.hexdigest()[:12]}")
 PY
 )"
@@ -190,7 +190,7 @@ if [[ ! -d "$release_dir" ]]; then
     new_release=true
     "$python_bin" -m venv "$release_dir/backend/.venv"
     "$release_dir/backend/.venv/bin/python" -m pip install "$work_dir"/wheels/*.whl
-    install -m 0644 "$config_file" "$release_dir/backend/config/framework.yaml"
+    install -m 0644 "$config_file" "$release_dir/backend/config/sanger.yaml"
     chown -R root:root "$release_dir"
     chmod -R go-w "$release_dir"
     touch "$release_dir/.complete"
@@ -211,7 +211,7 @@ id -nG "$service_user" | tr ' ' '\n' | grep -qx "$service_user" ||
     fail "Existing $service_user account is not in the $service_user group"
 install -d -m 0750 -o "$service_user" -g "$service_user" "$state_dir"
 install -d -m 0750 -o root -g "$service_user" "$data_root"
-env -i PATH="$PATH" BMRA_FRAMEWORK_CONFIG="$release_dir/backend/config/framework.yaml" SANGER_PROJECTS_DIR="$projects_dir" \
+env -i PATH="$PATH" BMRA_SANGER_CONFIG="$release_dir/backend/config/sanger.yaml" SANGER_PROJECTS_DIR="$projects_dir" \
     "$release_dir/backend/.venv/bin/python" - <<'PY'
 from pathlib import Path
 from bmra_sanger.config import load_settings
@@ -219,9 +219,9 @@ from bmra_sanger.config import load_settings
 settings = load_settings()
 PY
 
-[[ "$("$python_bin" "$repo_root/deploy/linux/configure.py" field service_name --config "$config_file")" == "bmra-sanger" ]] || fail "This installer manages bmra-sanger only"
-bind_host="$("$python_bin" "$repo_root/deploy/linux/configure.py" field host --config "$config_file")"
-port="$("$python_bin" "$repo_root/deploy/linux/configure.py" field port --config "$config_file")"
+[[ "$("$python_bin" "$repo_root/deploy/linux/configure.py" field service_name --config "$framework_file")" == "bmra-sanger" ]] || fail "This installer manages bmra-sanger only"
+bind_host="$("$python_bin" "$repo_root/deploy/linux/configure.py" field host --config "$framework_file")"
+port="$("$python_bin" "$repo_root/deploy/linux/configure.py" field port --config "$framework_file")"
 [[ ! -L "$projects_dir" ]] || fail "Refusing symlinked project storage: $projects_dir"
 [[ ! -e "$projects_dir" || -d "$projects_dir" ]] || fail "$projects_dir is not a directory"
 target_empty=false
@@ -267,7 +267,7 @@ else
 fi
 
 deployment_started=true
-"$python_bin" "$repo_root/deploy/linux/configure.py" render-unit "$current_link/backend/config/framework.yaml" --config "$config_file" > "$work_dir/bmra-sanger.service"
+"$python_bin" "$repo_root/deploy/linux/configure.py" render-unit "$current_link/backend/config/sanger.yaml" --config "$framework_file" > "$work_dir/bmra-sanger.service"
 install -m 0644 "$work_dir/bmra-sanger.service" "$unit_file"
 ln -s "$release_dir" "$pending_link"
 mv -Tf "$pending_link" "$current_link"

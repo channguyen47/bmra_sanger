@@ -1,0 +1,12 @@
+id: sanger
+name: Sanger editor
+description: Inspect sequences and compare Sanger reads.
+host: 127.0.0.1
+port: 18102
+service_name: bmra-sanger
+release_root: /opt/bmra/apps/sanger/releases
+projects_dir: data/projects
+deploy_projects_dir: /srv/bmra/data/sanger/projects
+allowed_cidrs: 127.0.0.0/8,10.10.20.0/24,::1/128
+cors_origins: ""
+max_body_size: 6m

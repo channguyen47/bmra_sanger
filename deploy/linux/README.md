@@ -1,13 +1,15 @@
 # Linux deployment and gateway cutover
 
-`configs/framework.yaml` is the single committed settings source. It defines
-the browser gateway (`10.10.20.11:8102`), Sanger's loopback API
-(`127.0.0.1:18102`), Inventory's loopback API (`127.0.0.1:8103`), module
-identity, paths, and non-secret PostgreSQL connection values. Keep database
-passwords outside Git. The Inventory API currently has no service installer.
+`configs/framework.yaml` defines only the Hub, gateway, and enabled app IDs.
+`configs/apps/sanger.yaml` and `configs/apps/inventory.yaml` define each app's
+metadata, loopback listener, release paths, and app settings. Inventory's
+non-secret PostgreSQL connection identity lives in its app file. Its password
+lives in a private service-owned PostgreSQL password file outside Git. See the
+[Sanger](../../apps/sanger/deploy/README.md) and
+[Inventory](../../apps/inventory/deploy/README.md) deployment guides.
 
 The Sanger installer requires Python 3.11+, pip, systemd, and its package
-dependencies. It builds an isolated release, copies the central config into
+dependencies. It builds an isolated release, copies its app config into
 that release, generates a systemd unit, restarts Sanger on the configured
 loopback listener, and checks readiness. Existing project data are preserved.
 On a first install, `data/projects/` is copied only when the target is empty;
@@ -16,7 +18,8 @@ failed Sanger deployment restores the previous release and unit.
 
 ## Cutover order
 
-From the repository root on the Linux host:
+From the repository root on the Linux host, first complete the PostgreSQL and
+password-file steps in the [Inventory guide](../../apps/inventory/deploy/README.md):
 
 ```bash
 python3 deploy/linux/configure.py validate
@@ -24,6 +27,7 @@ bash apps/sanger/deploy/linux/setup.sh --dry-run
 bash deploy/linux/publish-frontend.sh --dry-run
 bash deploy/linux/install-gateway.sh --dry-run
 sudo bash apps/sanger/deploy/linux/setup.sh
+sudo bash apps/inventory/deploy/linux/setup.sh
 sudo bash deploy/linux/publish-frontend.sh
 sudo bash deploy/linux/install-gateway.sh
 ```
@@ -32,7 +36,7 @@ The Sanger installer moves the existing service off `10.10.20.11:8102`
 by restarting it on `127.0.0.1:18102`. No manual service removal is needed.
 The browser endpoint will be unavailable between that restart and the Nginx
 start. Install Nginx before the final command. The gateway installer checks
-the published Hub and Sanger readiness, tests the generated Nginx config, and
+the published Hub and every enabled app's readiness, tests the generated Nginx config, and
 restores any previous managed config if activation fails.
 
 The initial gateway allows only clients in `gateway_allowed_cidrs`
@@ -70,9 +74,8 @@ users for audit or project permissions.
 The generated gateway serves `/opt/bmra/frontend/current` at `/` and
 `/apps/<id>/`, preserves `/api/sanger/v1/` and
 `/api/inventory/v1/` when proxying them, and keeps both API listeners on
-loopback. For an Inventory runtime, set `BMRA_FRAMEWORK_CONFIG` to a copy of
-the central config outside the checkout and provide its password through a
-service-owned environment file or PostgreSQL password file.
+loopback. The Inventory installer sets `BMRA_INVENTORY_CONFIG` to its release copy and
+`PGPASSFILE` to `/etc/bmra/inventory/pgpass`.
 
 ## Installed paths and checks
 
@@ -80,7 +83,7 @@ service-owned environment file or PostgreSQL password file.
 | --- | --- |
 | Sanger API releases | `/opt/bmra/apps/sanger/releases/` |
 | Current Sanger API | `/opt/bmra/apps/sanger/current` |
-| Sanger's copied config | `/opt/bmra/apps/sanger/current/backend/config/framework.yaml` |
+| Sanger's copied app config | `/opt/bmra/apps/sanger/current/backend/config/sanger.yaml` |
 | Sanger project storage | `/srv/bmra/data/sanger/projects/` |
 | Published Hub | `/opt/bmra/frontend/current` |
 | Generated Nginx config | `/etc/nginx/conf.d/bmra-gateway.conf` |

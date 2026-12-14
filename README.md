@@ -19,10 +19,10 @@ packages/
   bmra_core/            Shared flat configuration reader
   bmra_contracts/       Versioned artifact reference contract
   bmra_research/        Planned package
-configs/                 Central framework config
+configs/                 Hub config and app-owned config files
 infrastructure/          Nginx and systemd templates; optional Docker placeholder
 scripts/                 Development setup and launch commands
-apps/sanger/deploy/linux/    Sanger API service installer
+apps/<id>/deploy/linux/  App API service installers
 deploy/linux/            Hub publisher, gateway installer and deployment guide
 tests/                   HTTP integration and fixture policy
 docs/                    Implemented architecture and decision records
@@ -41,7 +41,7 @@ bash scripts/setup-dev.sh
 .venv/bin/python -m pytest -q
 ```
 
-These scripts are local test tools. The setup script creates `.venv` and installs `bmra_core`, `bmra_bio`, `bmra_contracts` and `bmra_sanger` in editable mode. It needs access to the declared Python packages. HTTP integration tests bind a temporary local loopback port and use synthetic data.
+These scripts are local test tools. The setup script creates `.venv` and installs `bmra_core`, `bmra_bio`, `bmra_contracts`, `bmra_sanger`, and `bmra_inventory` in editable mode. It needs access to the declared Python packages. HTTP integration tests bind a temporary local loopback port and use synthetic data.
 
 To start the Sanger API in a source checkout:
 
@@ -49,7 +49,7 @@ To start the Sanger API in a source checkout:
 bash scripts/run-intranet.sh
 ```
 
-`configs/framework.yaml` selects the gateway address, app loopback listeners, module IDs, PostgreSQL connection identity, and storage paths. Sanger now serves only `/api/sanger/v1/` on `127.0.0.1:18102`; the gateway serves the Hub at `10.10.20.11:8102`. Sanger's OpenAPI documentation is at `/api/sanger/v1/docs`.
+`configs/framework.yaml` selects the gateway address and enabled module IDs. Each app owns its listener and storage settings in `configs/apps/<id>.yaml`; Inventory also owns its PostgreSQL connection identity there. Sanger now serves only `/api/sanger/v1/` on `127.0.0.1:18102`; the gateway serves the Hub at `10.10.20.11:8102`. Sanger's OpenAPI documentation is at `/api/sanger/v1/docs`.
 
 The Hub and app modules use same-origin `/api/<app>/v1` paths. Shared frontend code is in `packages/bmra_ui/frontend/`; Sanger's screen and behavior are in `apps/sanger/frontend/`. The Hub release is independent of the Sanger API release.
 
@@ -60,7 +60,7 @@ one schema per app (`inventory` is the first). The shared login role is
 `bmra_ws`, which must already exist. An app owns its schema and tables; other
 apps obtain its data through its API rather than querying those tables.
 Sanger currently keeps its existing filesystem storage.
-These connection identifiers are set in `configs/framework.yaml`.
+These connection identifiers are set in `configs/apps/inventory.yaml`.
 
 If the database has not yet been created, run this once in the main shell on
 the PostgreSQL host:
@@ -76,8 +76,8 @@ psql -X -h 127.0.0.1 -U bmra_ws -d bmra_ws \
   -c 'SELECT current_user, current_database()'
 ```
 
-Keep the database password outside Git, for example in a `~/.pgpass` file with
-mode `0600` or a service-owned environment file. Each app README provides its
+Keep the database password outside Git. The Inventory service uses a private
+PostgreSQL password file at `/etc/bmra/inventory/pgpass`. Each app README provides its
 own schema migration, seed import, and API startup commands. Start with the
 [Inventory Browser setup](apps/inventory/README.md).
 
@@ -101,24 +101,26 @@ The Python import path changed from `sanger_query` to `bmra_sanger` or `bmra_bio
 
 ## Configuration and storage
 
-`configs/framework.yaml` is the single committed settings file. It includes the gateway bind address, app IDs and ports, frontend paths, Sanger storage paths, and non-secret PostgreSQL host, port, user, and database. Sanger's `sanger_projects_dir` applies locally; `sanger_deploy_projects_dir` is service-owned storage. The Sanger installer copies the framework config into its versioned release and generates the systemd unit from it. Changing it requires rerunning the installer and republishing the Hub or regenerating the gateway config as appropriate. Keep database passwords outside Git.
+`configs/framework.yaml` contains only Hub and gateway settings. App-specific non-secret settings live in `configs/apps/sanger.yaml` and `configs/apps/inventory.yaml`. Sanger and Inventory have separate backend releases and deployment guides in their app directories. Keep database passwords outside Git; Inventory uses a service-owned PostgreSQL password file.
 
 The filesystem repository keeps the existing `source.<extension>` and `records.json` format. A same-stem AB1 and sequence file imported into the same project are stored in one entry, regardless of import order; the second source is named `trace.ab1` or `companion.<extension>`. Both files remain available as records. Pairing uses an exact unique match or a unique contiguous substring of the AB1 base calls, including reverse-complement matches. For older entries without original-filename metadata, an AB1 can attach when the entry folder name matches its stem and the immutable source sequence verifies against its base calls. A mismatch leaves the AB1 visible but disables the trace overlay for that sequence record. Import the companion file into the same project using its original filename stem. Edits do not modify source files. Stable UUIDs, source checksums, SQLite metadata, immutable revision history and optimistic concurrency are planned work; no database migration has occurred.
 
 ## Deployment and security
 
-On a Linux host running systemd, install the Sanger API and publish the Hub independently:
+On a Linux host running systemd, install each enabled API before publishing the Hub. See [Sanger deployment](apps/sanger/deploy/README.md) and [Inventory deployment](apps/inventory/deploy/README.md). Example:
 
 ```bash
-sudo bash deploy/linux/publish-frontend.sh
 bash apps/sanger/deploy/linux/setup.sh --dry-run
 sudo bash apps/sanger/deploy/linux/setup.sh
+bash apps/inventory/deploy/linux/setup.sh --dry-run
+sudo bash apps/inventory/deploy/linux/setup.sh
+sudo bash deploy/linux/publish-frontend.sh
 sudo bash deploy/linux/install-gateway.sh
 ```
 
 The Sanger installer builds an isolated API release under `/opt/bmra/apps/sanger/`, creates a dedicated service account, and enables `bmra-sanger.service` at boot. It binds `127.0.0.1:18102`, copies legacy `data/projects/` to `/srv/bmra/data/sanger/projects/` only when the target is empty, verifies checksums, and leaves the source unchanged. Use `--skip-legacy-data` to start with empty storage. See the [Linux deployment guide](deploy/linux/README.md) for gateway cutover and recovery.
 
-Publish the Hub and enabled app modules with `sudo bash deploy/linux/publish-frontend.sh`. Generate the Nginx server block with `python3 deploy/linux/configure.py render-nginx`; `deploy/linux/install-gateway.sh` installs it after the Sanger service moves to loopback. It serves the static Hub and proxies the Sanger and Inventory API routes. The gateway currently permits only `10.10.20.0/24`; the central config can later add HTTPS and one shared password without changing app code. Other applications receive their own runtime and storage as implemented.
+Publish the Hub and enabled app modules with `sudo bash deploy/linux/publish-frontend.sh`. Generate the Nginx server block with `python3 deploy/linux/configure.py render-nginx`; `deploy/linux/install-gateway.sh` installs it after the Sanger service moves to loopback. It serves the static Hub and proxies the Sanger and Inventory API routes. The gateway currently permits only `10.10.20.0/24`; the central config can later add HTTPS and one shared password without changing app code. The publisher and gateway installer require every enabled API to pass readiness first.
 
 The current Sanger backend retains a client-IP allowlist but has **no user authentication or project authorization**. Do not use it as a multiuser restricted-data service until verified identity, project permissions, HTTPS, audit, backups and restore testing are in place. Existing `data/raw/` files are tracked in Git; review their classification and repository access before wider distribution. Adding `data/raw/` to `.gitignore` prevents new files from being added accidentally but does not remove tracked files or Git history.
 

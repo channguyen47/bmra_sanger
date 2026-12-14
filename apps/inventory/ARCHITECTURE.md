@@ -35,7 +35,7 @@ The shared `bmra_ws` login is used by this app and future database-backed apps.
 Protocol and budget apps will use versioned Inventory API contracts rather than
 querying its tables. The current Hub
 deployment builder supports this frontend module and the generated gateway
-includes its API route. A dedicated Inventory service installer is pending.
+includes its API route. The dedicated Inventory service installer lives in `deploy/linux/setup.sh`.
 
 ## Current data contract
 

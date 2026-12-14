@@ -1,0 +1,11 @@
+id: inventory
+name: Inventory Browser
+description: Browse and edit laboratory inventory tables.
+host: 127.0.0.1
+port: 8103
+service_name: bmra-inventory
+release_root: /opt/bmra/apps/inventory/releases
+postgres_host: 127.0.0.1
+postgres_port: 5432
+postgres_user: bmra_ws
+postgres_database: bmra_ws

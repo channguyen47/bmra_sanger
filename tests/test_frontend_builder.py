@@ -15,9 +15,12 @@ class FrontendBuilderTests(unittest.TestCase):
     def test_two_app_manifest_and_files(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            (root / "configs").mkdir()
+            (root / "configs/apps").mkdir(parents=True)
             config = root / "configs/framework.yaml"
-            config.write_text((ROOT / "configs/framework.yaml").read_text().replace("inventory", "sequence").replace("Inventory", "Sequence"))
+            config.write_text((ROOT / "configs/framework.yaml").read_text().replace("inventory", "sequence"))
+            (root / "configs/apps/sanger.yaml").write_text((ROOT / "configs/apps/sanger.yaml").read_text())
+            sequence_config = (ROOT / "configs/apps/inventory.yaml").read_text().replace("inventory", "sequence").replace("Inventory", "Sequence")
+            (root / "configs/apps/sequence.yaml").write_text("\n".join(line for line in sequence_config.splitlines() if not line.startswith("postgres_")) + "\n")
             for path in ("apps/hub/frontend", "packages/bmra_ui/frontend/assets"):
                 target = root / path
                 target.mkdir(parents=True)

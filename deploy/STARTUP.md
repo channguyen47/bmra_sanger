@@ -59,7 +59,11 @@ On a first install, the installer copies `data/projects/` to service storage
 only when the destination is empty. Use `--skip-legacy-data` on the install
 command only when empty storage is intended.
 
-## 4. Publish the Hub and activate the gateway
+## 4. Install Inventory
+
+Follow [the Inventory deployment guide](../apps/inventory/deploy/README.md) to prepare PostgreSQL, import the seeds, and install the API. The Hub publisher requires every enabled app to pass readiness.
+
+## 5. Publish the Hub and activate the gateway
 
 ```bash
 bash deploy/linux/publish-frontend.sh --dry-run
@@ -80,7 +84,5 @@ If the service fails to start, inspect its logs with
 `journalctl -u bmra-sanger.service -n 50 --no-pager`. If the gateway fails,
 run `sudo nginx -t` and inspect `systemctl status nginx`.
 
-The Hub currently lists Inventory, but its API has no service installer and
-will not work until the Inventory backend is started separately. See the
-[Linux deployment guide](linux/README.md) for installed paths and cutover
+See the [Linux deployment guide](linux/README.md) for installed paths and cutover
 details.
