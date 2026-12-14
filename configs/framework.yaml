@@ -1,5 +1,39 @@
-# Shared frontend and gateway manifest. Module IDs refer to apps/<id>/backend/config/framework.yaml.
+# Single source of truth for the internal gateway and enabled applications.
+# Keep passwords and tokens in service-owned environment files, outside Git.
 site_title: BMRA Workspace
 modules: sanger,inventory
+gateway_host: 10.10.20.11
+gateway_port: 8102
+gateway_allowed_cidrs: 10.10.20.0/24
+# Set both TLS paths before enabling the optional shared password.
+gateway_tls_certificate: ""
+gateway_tls_key: ""
+gateway_password_file: ""
 frontend_release_root: /opt/bmra/frontend/releases
 frontend_current: /opt/bmra/frontend/current
+
+postgres_host: 127.0.0.1
+postgres_port: 5432
+postgres_user: bmra_ws
+postgres_database: bmra_ws
+
+sanger_id: sanger
+sanger_name: Sanger editor
+sanger_description: Inspect sequences and compare Sanger reads.
+sanger_host: 127.0.0.1
+sanger_port: 18102
+sanger_projects_dir: data/projects
+sanger_deploy_projects_dir: /srv/bmra/data/sanger/projects
+sanger_allowed_cidrs: 127.0.0.0/8,10.10.20.0/24,::1/128
+sanger_cors_origins: ""
+sanger_max_body_size: 6m
+sanger_service_name: bmra-sanger
+sanger_release_root: /opt/bmra/apps/sanger/releases
+
+inventory_id: inventory
+inventory_name: Inventory Browser
+inventory_description: Browse and edit laboratory inventory tables.
+inventory_host: 127.0.0.1
+inventory_port: 8103
+inventory_service_name: bmra-inventory
+inventory_release_root: /opt/bmra/apps/inventory/releases

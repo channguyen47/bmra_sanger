@@ -1,4 +1,4 @@
-# Reference only. apps/sanger/deploy/linux/setup.sh generates the installed unit from app config.
+# Reference only. apps/sanger/deploy/linux/setup.sh generates the unit from configs/framework.yaml.
 [Unit]
 Description=BMRA Sanger API
 After=network.target
@@ -8,9 +8,9 @@ Type=simple
 User=bmra-sanger
 Group=bmra-sanger
 WorkingDirectory=/opt/bmra/apps/sanger/current/backend
-Environment=BMRA_SANGER_CONFIG=/opt/bmra/apps/sanger/current/backend/config/framework.yaml
+Environment=BMRA_FRAMEWORK_CONFIG=/opt/bmra/apps/sanger/current/backend/config/framework.yaml
 Environment=SANGER_PROJECTS_DIR=/srv/bmra/data/sanger/projects
-ExecStart=/opt/bmra/apps/sanger/current/backend/.venv/bin/uvicorn bmra_sanger.main:app --host 127.0.0.1 --port 8102
+ExecStart=/opt/bmra/apps/sanger/current/backend/.venv/bin/uvicorn bmra_sanger.main:app --host 127.0.0.1 --port 18102
 Restart=on-failure
 RestartSec=3
 UMask=0027

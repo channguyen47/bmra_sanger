@@ -1,20 +1,15 @@
-"""FastAPI composition root; static frontend hosting is optional."""
+"""Sanger API composition root; the gateway serves the Hub frontend."""
 
 import ipaddress
-import os
-import tempfile
-import importlib.util
-from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse
-from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from bmra_sanger.api import router
-from bmra_sanger.config import REPO_ROOT, SangerSettings, load_settings
+from bmra_sanger.config import SangerSettings, load_settings
 from bmra_sanger.repositories import FileSystemRepository
 from bmra_sanger.services import SangerService
 
@@ -66,23 +61,6 @@ def create_app(settings: SangerSettings | None = None) -> FastAPI:
     @application.get("/docs", include_in_schema=False)
     def legacy_docs():
         return RedirectResponse(f"{API_PREFIX}/docs")
-
-    if settings.serve_frontend:
-        selected = os.getenv("SANGER_FRONTEND_DIR")
-        if selected:
-            frontend_dir = Path(selected)
-        elif (REPO_ROOT / "deploy/linux/configure.py").is_file():
-            temporary = tempfile.TemporaryDirectory(prefix="bmra-hub-")
-            application.state.frontend_temporary = temporary
-            script = REPO_ROOT / "deploy/linux/configure.py"
-            spec = importlib.util.spec_from_file_location("bmra_frontend_builder", script)
-            builder = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(builder)
-            frontend_dir = Path(temporary.name) / "site"
-            builder.build(frontend_dir)
-        else:
-            raise ValueError("SANGER_FRONTEND_DIR is required outside a source checkout")
-        application.mount("/", StaticFiles(directory=frontend_dir, html=True), name="hub-frontend")
 
     return application
 

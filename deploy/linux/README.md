@@ -1,37 +1,98 @@
-# Independent Linux deployments for Sanger and the Hub
+# Linux deployment and gateway cutover
 
-`apps/sanger/deploy/linux/setup.sh` installs only the Sanger API. `deploy/linux/publish-frontend.sh` publishes the shared Hub and enabled app frontend files independently. Neither command installs another app API. The Sanger installer requires Python 3.11+, pip, systemd, and its package dependencies. With `serve_frontend: true`, publish the Hub before installing Sanger:
+`configs/framework.yaml` is the single committed settings source. It defines
+the browser gateway (`10.10.20.11:8102`), Sanger's loopback API
+(`127.0.0.1:18102`), Inventory's loopback API (`127.0.0.1:8103`), module
+identity, paths, and non-secret PostgreSQL connection values. Keep database
+passwords outside Git. The Inventory API currently has no service installer.
+
+The Sanger installer requires Python 3.11+, pip, systemd, and its package
+dependencies. It builds an isolated release, copies the central config into
+that release, generates a systemd unit, restarts Sanger on the configured
+loopback listener, and checks readiness. Existing project data are preserved.
+On a first install, `data/projects/` is copied only when the target is empty;
+checksums are verified. `--skip-legacy-data` starts with empty storage. A
+failed Sanger deployment restores the previous release and unit.
+
+## Cutover order
+
+From the repository root on the Linux host:
 
 ```bash
-sudo bash deploy/linux/publish-frontend.sh
+python3 deploy/linux/configure.py validate
 bash apps/sanger/deploy/linux/setup.sh --dry-run
+bash deploy/linux/publish-frontend.sh --dry-run
+bash deploy/linux/install-gateway.sh --dry-run
 sudo bash apps/sanger/deploy/linux/setup.sh
+sudo bash deploy/linux/publish-frontend.sh
+sudo bash deploy/linux/install-gateway.sh
 ```
 
-The installer uses the repository `.venv/bin/python3` by default and reports its version in the dry run. Set `BMRA_PYTHON` to another Python 3.11+ executable if needed, for example `sudo BMRA_PYTHON=/usr/bin/python3.12 bash apps/sanger/deploy/linux/setup.sh`.
+The Sanger installer moves the existing service off `10.10.20.11:8102`
+by restarting it on `127.0.0.1:18102`. No manual service removal is needed.
+The browser endpoint will be unavailable between that restart and the Nginx
+start. Install Nginx before the final command. The gateway installer checks
+the published Hub and Sanger readiness, tests the generated Nginx config, and
+restores any previous managed config if activation fails.
 
-The installer reads only `apps/sanger/backend/config/framework.yaml` and copies it into its versioned release. If `serve_frontend: true`, publish the Hub first with `sudo bash deploy/linux/publish-frontend.sh`; the installed Sanger service then serves it at `http://<configured-host>:<configured-port>/`. If `serve_frontend: false`, that address serves only the API, and the UI is available through a separately configured Nginx gateway. It preserves existing project data, and copies legacy `data/projects/` only when the target is empty. Use `--skip-legacy-data` to start with empty project storage. It verifies copied file checksums. The repository config is validated and preserved; backend startup and readiness are checked. A failed Sanger deployment restores the previous service release and unit.
+The initial gateway allows only clients in `gateway_allowed_cidrs`
+(`10.10.20.0/24`) and denies every other source address. Apply the same
+restriction at the host firewall. The config validator accepts only intranet
+IPv4 bind addresses and CIDRs (RFC 1918 or `100.64.0.0/10`); the gateway
+address must be inside an allowed CIDR. This subnet gate is an interim control:
+every device on that subnet can reach the Hub, and the current listener uses
+HTTP. Do not send restricted data or a shared password over this HTTP listener.
+
+Before the cutover, check the server's inbound firewall policy, every Nginx
+server block, and router/VPN port forwarding. Allow TCP 8102 only from the
+intended LAN/VPN subnet on the intended interface; keep 18102, 8103 and
+PostgreSQL 5432 local. Do not forward 8102 from the internet. On the deployed
+host, inspect listeners with `sudo ss -ltnp`, Nginx configuration with
+`sudo nginx -T`, and firewall rules with `sudo ufw status numbered` or
+`sudo nft list ruleset`. After installation, verify that a client on the
+allowed subnet can connect, a client outside it cannot, and an external
+network cannot reach the port. A private bind address and Nginx CIDR rules
+alone cannot prove the host is unreachable through NAT or another proxy.
+
+For the later single-password Hub, provision a trusted internal certificate
+and key outside Git, and create a password file readable by Nginx, for example
+with `htpasswd -cB /etc/bmra/nginx/htpasswd bmra`. Set
+`gateway_tls_certificate`, `gateway_tls_key`, and
+`gateway_password_file` in `configs/framework.yaml`, then rerun
+`sudo bash deploy/linux/install-gateway.sh`. The renderer requires HTTPS
+when a password file is configured. It applies both the subnet rule and
+password check to the Hub and all API paths. A certificate for the current
+numeric browser address must include `10.10.20.11` as an IP subject
+alternative name; an internal DNS name with a matching certificate is also
+possible. A shared password controls entry but cannot identify individual
+users for audit or project permissions.
+
+The generated gateway serves `/opt/bmra/frontend/current` at `/` and
+`/apps/<id>/`, preserves `/api/sanger/v1/` and
+`/api/inventory/v1/` when proxying them, and keeps both API listeners on
+loopback. For an Inventory runtime, set `BMRA_FRAMEWORK_CONFIG` to a copy of
+the central config outside the checkout and provide its password through a
+service-owned environment file or PostgreSQL password file.
+
+## Installed paths and checks
 
 | Item | Location |
 | --- | --- |
 | Sanger API releases | `/opt/bmra/apps/sanger/releases/` |
-| Current API release | `/opt/bmra/apps/sanger/current` |
-| Shared frontend releases | `/opt/bmra/frontend/releases/` |
-| Current frontend | `/opt/bmra/frontend/current` |
-| systemd unit | `/etc/systemd/system/bmra-sanger.service` |
-| App config source | `apps/sanger/backend/config/framework.yaml` |
-| Release config copy | `/opt/bmra/apps/sanger/current/backend/config/framework.yaml` |
-| Project storage | `/srv/bmra/data/sanger/projects/` |
-
-The repository config controls the Sanger bind address, port, local `projects_dir`, installed `deploy_projects_dir`, and app release root. The installer copies it into the immutable release so the dedicated service account can read it. Editing the source config requires rerunning the app installer to update the service. The service name remains `bmra-sanger` for this installer. App paths are validated within `/opt/bmra/apps/sanger/` and `/srv/bmra/data/sanger/`. The root `configs/framework.yaml` controls the shared frontend release path and enabled module list. Each future app needs its own backend installer and unit; the Sanger installer never installs other APIs.
-
-Publish or update the Hub independently. When `serve_frontend: true`, publish it before installing or restarting Sanger:
+| Current Sanger API | `/opt/bmra/apps/sanger/current` |
+| Sanger's copied config | `/opt/bmra/apps/sanger/current/backend/config/framework.yaml` |
+| Sanger project storage | `/srv/bmra/data/sanger/projects/` |
+| Published Hub | `/opt/bmra/frontend/current` |
+| Generated Nginx config | `/etc/nginx/conf.d/bmra-gateway.conf` |
 
 ```bash
-bash deploy/linux/publish-frontend.sh --dry-run
-sudo bash deploy/linux/publish-frontend.sh
+systemctl status bmra-sanger.service nginx
+journalctl -u bmra-sanger.service -n 50 --no-pager
+curl --noproxy '*' http://127.0.0.1:18102/api/sanger/v1/health/ready
+nginx -t
 ```
 
-Neither script installs or enables Nginx. Configure an authenticated HTTPS gateway using the [Nginx example](../../infrastructure/nginx/sanger.example.conf), which serves `/opt/bmra/frontend/current` and proxies `/api/sanger/v1/` to the configured Sanger listener. Update its proxy address if the installed bind address or port differs from `127.0.0.1:8102`. The API has no per-user or per-project authorization yet.
-
-Verify the service with `systemctl status bmra-sanger.service` and `journalctl -u bmra-sanger.service -n 50 --no-pager`. The readiness endpoint is `/api/sanger/v1/health/ready` on the configured backend listener.
+The Sanger API has no per-user or per-project authorization yet. The subnet
+gate and later shared password do not add project-level authorization. The
+Sanger installer does not install or enable Nginx, and the gateway installer
+does not install application services.

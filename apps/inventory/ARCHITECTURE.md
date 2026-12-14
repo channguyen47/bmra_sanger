@@ -30,10 +30,12 @@ apps/inventory/
 rss/inventory_browser/      Original Excel seeds; never edited by the API
 ```
 
-The Inventory API owns its schema. Protocol and budget apps will use versioned
-Inventory API contracts rather than querying its tables. The current Hub
-deployment builder supports this frontend module, while a dedicated Inventory
-service installer and gateway route remain future deployment work.
+The Inventory API owns the `inventory` schema in the shared `bmra_ws` database.
+The shared `bmra_ws` login is used by this app and future database-backed apps.
+Protocol and budget apps will use versioned Inventory API contracts rather than
+querying its tables. The current Hub
+deployment builder supports this frontend module and the generated gateway
+includes its API route. A dedicated Inventory service installer is pending.
 
 ## Current data contract
 
@@ -64,14 +66,15 @@ The current API routes are:
 | PUT | `/api/inventory/v1/tables/{table}/rows/{id}` | Replace row data with revision check |
 | GET | `/api/inventory/v1/tables/{table}/export?format=csv|json&q=` | Extract rows |
 
-The database connection comes from `BMRA_INVENTORY_DATABASE_URL`. It must be
-provided by the runtime environment; do not put passwords in source control.
-Until it is set and the schema exists, table operations return HTTP 503.
+The database connection uses the root framework settings and a password
+provided outside source control. `BMRA_INVENTORY_DATABASE_URL` is an optional
+override. Until the database and schema are available, table operations
+return HTTP 503.
 
 ## Next implementation steps
 
-1. Provision the host database, a migration owner, and a limited runtime role.
-   Apply `backend/migrations/001_editor_rows.sql` as the owner, import the
+1. Create the shared `bmra_ws` database as described in the root README.
+   Apply `backend/migrations/001_editor_rows.sql` as `bmra_ws`, import the
    seeds, and put connection details in a service-owned environment file.
 2. Add a review report for the staged seeds and reconcile ambiguous input:
    duplicate canonical and equipment abbreviations,

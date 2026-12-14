@@ -1,4 +1,4 @@
-"""End-to-end API and native-frontend smoke tests using local loopback only."""
+"""End-to-end Sanger API smoke tests using local loopback only."""
 
 import json
 import os
@@ -30,7 +30,6 @@ class HTTPIntegrationTests(unittest.TestCase):
         env = os.environ.copy()
         env["PYTHONPATH"] = os.pathsep.join(str(REPO_ROOT / path) for path in SOURCE_PATHS)
         env["SANGER_PROJECTS_DIR"] = self.temporary.name
-        env["SANGER_SERVE_FRONTEND"] = "true"
         env["SANGER_CORS_ORIGINS"] = "http://127.0.0.1:8108"
         self.process = subprocess.Popen(
             [sys.executable, "-m", "uvicorn", "bmra_sanger.main:app", "--host", "127.0.0.1", "--port", str(self.port), "--no-access-log"],
@@ -59,17 +58,13 @@ class HTTPIntegrationTests(unittest.TestCase):
     def request(self, path, method="GET", data=None, headers=None):
         return urlopen(Request(f"http://127.0.0.1:{self.port}{path}", method=method, data=data, headers=headers or {}), timeout=5)
 
-    def test_versioned_and_legacy_api_with_frontend(self):
+    def test_versioned_and_legacy_api(self):
         self.assertEqual(json.load(self.request("/api/sanger/v1/health/ready"))["status"], "ok")
         self.assertEqual(json.load(self.request("/api/health"))["status"], "ok")
         self.assertEqual(json.load(self.request("/api/sanger/v1/records")), [])
-        self.assertIn(b"BMRA Workspace", self.request("/").read())
-        self.assertIn(b"sanger", self.request("/config.js").read())
-        self.assertIn(b"sanger-page", self.request("/apps/sanger/module.html").read())
-        self.assertIn(b"apiRequest", self.request("/apps/sanger/src/app.js").read())
-        self.assertIn(b"module-card", self.request("/shared/style.css").read())
-        self.assertIn(b"sequence-view", self.request("/apps/sanger/style.css").read())
-        self.assertEqual(self.request("/shared/pctu-logo.png").headers.get_content_type(), "image/png")
+        with self.assertRaises(HTTPError) as context:
+            self.request("/")
+        self.assertEqual(context.exception.code, 404)
         self.assertIn(b"BMRA Sanger API", self.request("/api/sanger/v1/openapi.json").read())
 
         preflight = self.request("/api/sanger/v1/records", "OPTIONS", headers={"Origin": "http://127.0.0.1:8108", "Access-Control-Request-Method": "PUT"})
@@ -116,7 +111,6 @@ class HTTPIntegrationTests(unittest.TestCase):
         env = os.environ.copy()
         env["PYTHONPATH"] = os.pathsep.join(str(REPO_ROOT / path) for path in SOURCE_PATHS)
         env["SANGER_PROJECTS_DIR"] = self.temporary.name
-        env["SANGER_SERVE_FRONTEND"] = "false"
         process = subprocess.Popen(
             [sys.executable, "-m", "uvicorn", "bmra_sanger.main:app", "--host", "127.0.0.1", "--port", str(port), "--no-access-log"],
             cwd=REPO_ROOT, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,

@@ -1,10 +1,10 @@
 # BMRA Research & Genomics Tools Suite — implemented architecture
 
-**Status:** Phase 0 refactor, 2026-12-10. This document describes code present in the repository. The fuller [proposed blueprint](../BMRA_ARCHITECTURE.md) and [stack illustration](BMRA_BACKEND_STACK.png) remain design inputs; their future services and storage components are not yet deployed.
+**Status:** Phase 0 refactor with gateway configuration updated 2026-12-14. This document describes code present in the repository. The fuller [proposed blueprint](../BMRA_ARCHITECTURE.md) and [stack illustration](BMRA_BACKEND_STACK.png) remain design inputs; their future services and storage components are not yet deployed.
 
 ## Scope and application boundaries
 
-The repository is a modular monorepo. `apps/sanger` is the only functional API application. The Hub frontend is implemented as a shared shell and module registry. `apps/hub`, `apps/sequence`, `apps/ngs`, `apps/protocol`, `apps/budget` and `apps/catalog` each have a short responsibility statement and no runtime. The public student portal belongs in a separately deployed project with reviewed publication assets only.
+The repository is a modular monorepo. `apps/sanger` and `apps/inventory` have functional APIs. The Hub frontend is implemented as a shared shell and module registry. `apps/sequence`, `apps/ngs`, `apps/protocol`, `apps/budget` and `apps/catalog` each have a short responsibility statement and no runtime. The public student portal belongs in a separately deployed project with reviewed publication assets only.
 
 Sanger currently owns its imported files and editable records. It can import an annotated reference and reads because the pre-refactor UI supports both. A future Sequence Editor will own curated reference records; Sanger will import a copy with provenance instead of reading Sequence's database. No application may import another application's private Python modules or access its database directly.
 
@@ -26,10 +26,10 @@ packages/
   bmra_core/      shared flat config reader
   bmra_contracts/ versioned artifact reference schema
   bmra_research/  documented placeholder
-  bmra_ui/        documented placeholder
+  bmra_ui/        shared frontend assets and helpers
 ```
 
-Each implemented package has its own build metadata and tests. `bmra_bio` imports Biopython and Pydantic but neither FastAPI nor Sanger storage. `bmra_core` and `bmra_contracts` contain only code used or justified in this phase. There is no shared backend runtime service, database or JavaScript framework. The Hub frontend uses shared static assets from `bmra_ui`.
+Each implemented package has its own build metadata and tests. `bmra_bio` imports Biopython and Pydantic but neither FastAPI nor Sanger storage. `bmra_core` and `bmra_contracts` contain only code used or justified in this phase. There is no shared backend runtime service or JavaScript framework. Inventory uses an app-owned schema in the shared PostgreSQL database; Sanger retains filesystem storage. The Hub frontend uses shared static assets from `bmra_ui`.
 
 ```mermaid
 flowchart LR
@@ -48,7 +48,7 @@ The browser calls the API; the API invokes the Sanger service; the service uses 
 
 The Sanger API is registered under `/api/sanger/v1/`. The old `/api/...` routes are retained as undocumented aliases for the current UI and existing clients. Versioned endpoints include `/records`, `/records/import`, `/records/features`, `/align`, `/health/live`, `/health/ready` and `/info`. OpenAPI and Swagger UI are at `/api/sanger/v1/openapi.json` and `/api/sanger/v1/docs`. A `/docs` redirect remains for existing users. Application and validation errors use an `error.code` and `error.message` envelope.
 
-The Hub frontend at `apps/hub/frontend` owns the Overview, navigation and shared shell. `configs/framework.yaml` lists enabled app modules. Each app owns a `frontend/module.html` fragment and JavaScript module; Sanger's module calls `/api/sanger/v1`. Shared CSS, branding and API helpers are in `packages/bmra_ui/frontend`. The frontend assembler copies the enabled modules into one static release at `/opt/bmra/frontend/current`. In a source checkout, `serve_frontend: true` lets Sanger mount an assembled Hub at `/`; the installed systemd service can also mount the published Hub when `serve_frontend: true`. With `serve_frontend: false`, Nginx can serve the static release while Sanger remains API-only. Same-origin API paths need no CORS; CORS remains available for explicitly configured independent origins.
+The Hub frontend at `apps/hub/frontend` owns the Overview, navigation and shared shell. `configs/framework.yaml` lists enabled app modules and owns the gateway, app listener, storage and PostgreSQL connection settings. Each app owns a `frontend/module.html` fragment and JavaScript module; Sanger's module calls `/api/sanger/v1`. Shared CSS, branding and API helpers are in `packages/bmra_ui/frontend`. The frontend assembler copies enabled modules into one static release at `/opt/bmra/frontend/current`. Nginx serves that release and proxies app APIs to loopback listeners. Sanger is API-only. Same-origin API paths need no CORS; CORS remains available for explicitly configured independent origins.
 
 The Sanger browser screen, sequence wrapping, annotation tracks, substitutions and pairwise alignment presentation are retained. Shared shell and styles are published with the Hub; app-specific Sanger styles stay in its frontend directory. There is no React build, frontend credential store or shared frontend runtime.
 
@@ -68,11 +68,11 @@ Current model behavior is intentionally compatible with the old API:
 
 ## Configuration and deployment
 
-Source-checkout settings are in `apps/sanger/backend/config/framework.yaml`. The current local file binds `10.10.20.11:8102` and disables frontend serving; the installer copies that app-owned file into the versioned release and uses its `deploy_projects_dir` for service storage. `configs/framework.yaml` controls the shared Hub release and module list. The obsolete root `config/` and `src/` folders have been removed. The installed unit sets `BMRA_SANGER_CONFIG` to the release copy and sets `SANGER_PROJECTS_DIR` from `deploy_projects_dir` in the repository config. Environment overrides are documented in the root README and Sanger's `.env.example`.
+The root `configs/framework.yaml` is the single committed settings source. The gateway binds `10.10.20.11:8102`; Sanger binds `127.0.0.1:18102`. The installer copies the framework file into the Sanger release and uses `sanger_deploy_projects_dir` for service storage. The installed unit sets `BMRA_FRAMEWORK_CONFIG` to that release copy and `SANGER_PROJECTS_DIR` to the deployed storage path.
 
-The proposed first host is Ubuntu/Linux with Nginx, independent systemd services and application-specific Python environments. The [Sanger installer](../apps/sanger/deploy/linux/setup.sh) builds only the Sanger API release, prepares Sanger-owned data, generates its systemd unit from installed config, enables auto-start and checks API readiness. The [Hub publisher](../deploy/linux/publish-frontend.sh) separately publishes the shared static frontend release without restarting API services. The [Nginx fragment](../infrastructure/nginx/sanger.example.conf) serves the Hub and preserves the `/api/sanger/v1/` prefix; it requires an external verified authentication-gate include and is not enabled by the installer. No host installation has been run from this workspace. The Docker directory is a placeholder, not a second active deployment profile. Future apps will receive their own ports, dependencies, configs and storage when implemented.
+The proposed first host is Ubuntu/Linux with Nginx, independent systemd services and application-specific Python environments. The [Sanger installer](../apps/sanger/deploy/linux/setup.sh) builds only the Sanger API release, prepares Sanger-owned data, generates its systemd unit from the central config, enables auto-start and checks API readiness. The [Hub publisher](../deploy/linux/publish-frontend.sh) separately publishes the static frontend release. `deploy/linux/configure.py render-nginx` generates the gateway server block from the same config, preserves API prefixes, and applies the configured intranet CIDR allowlist. Optional HTTPS and a shared password apply to all gateway routes together. No host installation has been run from this workspace. The Docker directory is a placeholder. Future apps receive their own ports, dependencies and storage when implemented.
 
-The current one-host design is not highly available. For a future app, add its own backend and native frontend while following these path and ownership conventions; integration begins with versioned file/artifact exchange, then authenticated APIs only for proven workflows. No central database or event bus is required by Phase 0.
+The current one-host design is not highly available. For a future app, add its own backend and native frontend while following these path and ownership conventions; integration begins with versioned file/artifact exchange, then authenticated APIs only for proven workflows. The shared PostgreSQL database does not replace app-owned schemas or Sanger's filesystem storage.
 
 ## Security and data governance
 

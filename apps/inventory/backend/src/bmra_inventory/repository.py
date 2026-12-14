@@ -16,9 +16,12 @@ class RowStore:
         self.database_url = database_url
 
     def connect(self):
-        url = self.database_url()
+        try:
+            url = self.database_url()
+        except (OSError, KeyError, ValueError) as error:
+            raise DatabaseUnavailable("Inventory framework config is unavailable") from error
         if not url:
-            raise DatabaseUnavailable("Set BMRA_INVENTORY_DATABASE_URL to enable table operations")
+            raise DatabaseUnavailable("Inventory database connection is not configured")
         try:
             import psycopg
             from psycopg.rows import dict_row

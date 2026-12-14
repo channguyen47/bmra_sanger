@@ -1,159 +1,173 @@
 #!/usr/bin/env python3
-"""Validate suite/app deployment settings and assemble the static Hub release."""
+"""Validate the central framework config and render deployment artifacts."""
 import argparse
-import html
 import hashlib
+import html
+import ipaddress
 import json
 import re
 import shutil
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+BASE_KEYS = {
+    "site_title", "modules", "gateway_host", "gateway_port", "gateway_allowed_cidrs",
+    "gateway_tls_certificate", "gateway_tls_key", "gateway_password_file",
+    "frontend_release_root", "frontend_current", "postgres_host",
+    "postgres_port", "postgres_user", "postgres_database",
+}
+APP_KEYS = {"id", "name", "description", "host", "port", "service_name", "release_root"}
+SANGER_KEYS = {"projects_dir", "deploy_projects_dir", "allowed_cidrs", "cors_origins", "max_body_size"}
+INTRANET_NETWORKS = tuple(ipaddress.ip_network(value) for value in (
+    "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10",
+))
 
 
 def flat(path):
     values = {}
     for number, raw in enumerate(Path(path).read_text().splitlines(), 1):
         line = raw.strip()
-        if not line or line.startswith('#'):
+        if not line or line.startswith("#"):
             continue
-        key, colon, value = line.partition(':')
-        if not colon or not re.fullmatch(r'[a-z_]+', key) or key in values:
-            raise ValueError(f'{path}:{number}: invalid field')
-        values[key] = value.strip().strip('"\'')
+        key, colon, value = line.partition(":")
+        if not colon or not re.fullmatch(r"[a-z][a-z0-9_]*", key) or key in values:
+            raise ValueError(f"{path}:{number}: invalid field")
+        values[key] = value.strip().strip("\"'")
     return values
 
 
 def absolute(value):
     path = Path(value)
-    if not path.is_absolute() or '..' in path.parts or not re.fullmatch(r'[/A-Za-z0-9_.-]+', value):
-        raise ValueError(f'Invalid absolute path: {value}')
+    if not path.is_absolute() or ".." in path.parts or not re.fullmatch(r"[/A-Za-z0-9_.-]+", value):
+        raise ValueError(f"Invalid absolute path: {value}")
     return value
 
 
-def app_values(path):
+def port(value, name):
+    result = int(value)
+    if not 1 <= result <= 65535:
+        raise ValueError(f"{name} must be between 1 and 65535")
+    return str(result)
+
+
+def suite_values(path=None):
+    path = path or ROOT / "configs/framework.yaml"
     raw = flat(path)
-    allowed = {'projects_dir', 'deploy_projects_dir', 'host', 'port', 'allowed_cidrs', 'cors_origins', 'serve_frontend', 'app_id', 'name', 'description', 'api_prefix', 'ui_prefix', 'service_name', 'release_root'}
-    if set(raw) - allowed:
-        raise ValueError(f'Unknown app fields: {sorted(set(raw) - allowed)}')
-    name = raw.get('app_id', 'sanger')
-    if not re.fullmatch(r'[a-z][a-z0-9_-]*', name):
-        raise ValueError('Invalid app_id')
-    port = int(raw.get('port', '8102'))
-    if not 1 <= port <= 65535:
-        raise ValueError('Invalid port')
-    host = raw.get('host', '127.0.0.1')
-    import ipaddress
-    ipaddress.ip_address(host)
-    service = raw.get('service_name', f'bmra-{name}')
-    if not re.fullmatch(r'bmra-[a-z0-9-]+', service):
-        raise ValueError('Invalid service_name')
-    api = raw.get('api_prefix', f'/api/{name}/v1')
-    ui = raw.get('ui_prefix', f'/apps/{name}/')
-    if api != f'/api/{name}/v1' or ui != f'/apps/{name}/':
-        raise ValueError('App prefixes must follow /api/<id>/v1 and /apps/<id>/')
-    release_root = absolute(raw.get('release_root', f'/opt/bmra/apps/{name}/releases'))
-    if not release_root.startswith(f'/opt/bmra/apps/{name}/') or not release_root.endswith('/releases'):
-        raise ValueError('release_root must be an app-owned /opt/bmra/apps/<id>/.../releases path')
-    projects = raw.get('deploy_projects_dir', f'/srv/bmra/data/{name}/projects')
-    absolute(projects)
-    if not projects.startswith(f'/srv/bmra/data/{name}/'):
-        raise ValueError('deploy_projects_dir must be under /srv/bmra/data/<id>/')
-    return {**raw, 'app_id': name, 'name': raw.get('name', name.title()), 'description': raw.get('description', ''), 'port': str(port), 'host': host, 'service_name': service,
-            'api_prefix': api, 'ui_prefix': ui, 'release_root': release_root,
-            'deploy_projects_dir': projects}
-
-
-def suite_values():
-    raw = flat(ROOT / 'configs/framework.yaml')
-    allowed = {'site_title', 'modules', 'frontend_release_root', 'frontend_current'}
-    if set(raw) - allowed:
-        raise ValueError(f'Unknown suite fields: {sorted(set(raw) - allowed)}')
-    ids = [value.strip() for value in raw.get('modules', '').split(',') if value.strip()]
-    if not ids or len(set(ids)) != len(ids):
-        raise ValueError('Specify unique enabled modules')
-    root = absolute(raw.get('frontend_release_root', '/opt/bmra/frontend/releases'))
-    current = absolute(raw.get('frontend_current', '/opt/bmra/frontend/current'))
-    if not root.startswith('/opt/bmra/frontend/') or not root.endswith('/releases') or current != root.removesuffix('/releases') + '/current':
-        raise ValueError('Frontend release paths must share an /opt/bmra/frontend/... parent')
+    ids = [item.strip() for item in raw.get("modules", "").split(",") if item.strip()]
+    if not ids or len(ids) != len(set(ids)) or any(not re.fullmatch(r"[a-z][a-z0-9_]*", item) for item in ids):
+        raise ValueError("Specify unique valid module IDs")
+    allowed = BASE_KEYS | {f"{item}_{key}" for item in ids for key in APP_KEYS}
+    if "sanger" in ids:
+        allowed |= {f"sanger_{key}" for key in SANGER_KEYS}
+    unknown = set(raw) - allowed
+    if unknown:
+        raise ValueError(f"Unknown framework fields: {sorted(unknown)}")
+    gateway_host = raw["gateway_host"]
+    gateway_address = ipaddress.ip_address(gateway_host)
+    if gateway_address.version != 4 or not any(gateway_address in network for network in INTRANET_NETWORKS):
+        raise ValueError("gateway_host must be an intranet IPv4 address")
+    gateway_port = port(raw["gateway_port"], "gateway_port")
+    networks = [item.strip() for item in raw["gateway_allowed_cidrs"].split(",") if item.strip()]
+    if not networks:
+        raise ValueError("Specify at least one gateway_allowed_cidrs network")
+    for network in networks:
+        parsed = ipaddress.ip_network(network, strict=False)
+        if parsed.version != 4 or not any(parsed.subnet_of(private) for private in INTRANET_NETWORKS):
+            raise ValueError("gateway_allowed_cidrs must contain only intranet IPv4 networks")
+    if not any(gateway_address in ipaddress.ip_network(network, strict=False) for network in networks):
+        raise ValueError("gateway_host must belong to a gateway_allowed_cidrs network")
+    tls_certificate = raw.get("gateway_tls_certificate", "")
+    tls_key = raw.get("gateway_tls_key", "")
+    password_file = raw.get("gateway_password_file", "")
+    if bool(tls_certificate) != bool(tls_key):
+        raise ValueError("Set both gateway TLS certificate and key")
+    for path in (tls_certificate, tls_key, password_file):
+        if path:
+            absolute(path)
+    if password_file and not tls_certificate:
+        raise ValueError("Gateway password protection requires HTTPS")
+    frontend_root = absolute(raw.get("frontend_release_root", "/opt/bmra/frontend/releases"))
+    frontend_current = absolute(raw.get("frontend_current", "/opt/bmra/frontend/current"))
+    if not frontend_root.startswith("/opt/bmra/frontend/") or not frontend_root.endswith("/releases") or frontend_current != frontend_root.removesuffix("/releases") + "/current":
+        raise ValueError("Frontend release paths must share an /opt/bmra/frontend parent")
+    ipaddress.ip_address(raw["postgres_host"])
+    port(raw["postgres_port"], "postgres_port")
+    for key in ("postgres_user", "postgres_database"):
+        if not re.fullmatch(r"[a-z_][a-z0-9_]*", raw[key]):
+            raise ValueError(f"Invalid {key}")
     apps = {}
+    sockets = set()
     for id in ids:
-        if not re.fullmatch(r'[a-z][a-z0-9_-]*', id):
-            raise ValueError(f'Invalid module id: {id}')
-        config = ROOT / f'apps/{id}/backend/config/framework.yaml'
-        app = app_values(config)
-        if app['app_id'] != id or not (ROOT / f'apps/{id}/frontend/module.html').is_file():
-            raise ValueError(f'Incomplete frontend module: {id}')
-        apps[id] = app
-    ports = [item['port'] for item in apps.values()]
-    if len(set(ports)) != len(ports):
-        raise ValueError('Duplicate backend ports')
-    return raw, apps, root, current
+        prefix = f"{id}_"
+        values = {key: raw[prefix + key] for key in APP_KEYS if prefix + key in raw}
+        missing = APP_KEYS - values.keys()
+        if missing:
+            raise ValueError(f"Missing {id} fields: {sorted(missing)}")
+        if values.get("id") != id:
+            raise ValueError(f"{prefix}id must equal {id}")
+        if not values.get("name"):
+            raise ValueError(f"Missing {prefix}name")
+        if values.get("host") != "127.0.0.1":
+            raise ValueError(f"{prefix}host must be 127.0.0.1")
+        values["port"] = port(values["port"], f"{prefix}port")
+        if not re.fullmatch(r"bmra-[a-z0-9-]+", values.get("service_name", "")):
+            raise ValueError(f"Invalid {prefix}service_name")
+        release = absolute(values["release_root"])
+        if not release.startswith(f"/opt/bmra/apps/{id}/") or not release.endswith("/releases"):
+            raise ValueError(f"Invalid {prefix}release_root")
+        values["release_root"] = release
+        values["api_prefix"] = f"/api/{id}/v1"
+        values["ui_prefix"] = f"/apps/{id}/"
+        if (values["host"], values["port"]) in sockets:
+            raise ValueError("Duplicate backend listeners")
+        sockets.add((values["host"], values["port"]))
+        if not (ROOT / f"apps/{id}/frontend/module.html").is_file():
+            raise ValueError(f"Incomplete frontend module: {id}")
+        if id == "sanger":
+            values.update({key: raw[prefix + key] for key in SANGER_KEYS if prefix + key in raw})
+            values["deploy_projects_dir"] = absolute(values["deploy_projects_dir"])
+            if not values["deploy_projects_dir"].startswith("/srv/bmra/data/sanger/"):
+                raise ValueError("Sanger deploy_projects_dir must be app owned")
+            cidrs = values.get("allowed_cidrs", "")
+            if not cidrs:
+                raise ValueError("Sanger allowed_cidrs is required")
+            for cidr in cidrs.split(","):
+                ipaddress.ip_network(cidr.strip(), strict=False)
+            if not re.fullmatch(r"[1-9][0-9]*[kKmM]", values.get("max_body_size", "")):
+                raise ValueError("Invalid sanger_max_body_size")
+        apps[id] = values
+    if (gateway_host, gateway_port) in sockets:
+        raise ValueError("Gateway and backend cannot use the same listener")
+    return raw, apps, frontend_root, frontend_current
 
 
 def build(target):
     suite, apps, _, _ = suite_values()
     target.mkdir(parents=True, exist_ok=False)
-    shutil.copytree(ROOT / 'apps/hub/frontend', target, dirs_exist_ok=True)
-    shutil.copytree(ROOT / 'packages/bmra_ui/frontend/assets', target / 'shared')
+    shutil.copytree(ROOT / "apps/hub/frontend", target, dirs_exist_ok=True)
+    shutil.copytree(ROOT / "packages/bmra_ui/frontend/assets", target / "shared")
     modules = {}
     for id, app in apps.items():
-        shutil.copytree(ROOT / f'apps/{id}/frontend', target / f'apps/{id}')
-        modules[id] = {key: app[key] for key in ('name', 'description', 'ui_prefix', 'api_prefix')}
-        logo = ROOT / f'apps/{id}/logo.png'
+        shutil.copytree(ROOT / f"apps/{id}/frontend", target / f"apps/{id}")
+        modules[id] = {key: app[key] for key in ("name", "description", "ui_prefix", "api_prefix")}
+        logo = ROOT / f"apps/{id}/logo.png"
         if logo.is_file():
-            shutil.copy2(logo, target / f'apps/{id}/logo.png')
-            modules[id]['logo'] = app['ui_prefix'] + 'logo.png'
-    # JSON is a valid JavaScript expression; escape HTML-sensitive characters in generated script.
-    manifest = json.dumps(modules).replace('<', '\\u003c').replace('>', '\\u003e')
-    (target / 'config.js').write_text('window.BMRA_MODULES = ' + manifest + ';\n')
-    index = target / 'index.html'
+            shutil.copy2(logo, target / f"apps/{id}/logo.png")
+            modules[id]["logo"] = app["ui_prefix"] + "logo.png"
+    manifest = json.dumps(modules).replace("<", "\\u003c").replace(">", "\\u003e")
+    (target / "config.js").write_text("window.BMRA_MODULES = " + manifest + ";\n")
+    index = target / "index.html"
     markup = index.read_text().replace('<script type="module" src="/hub.js"></script>', '<script src="/config.js"></script>\n  <script type="module" src="/src/hub.js"></script>')
-    title = html.escape(suite.get('site_title', 'BMRA Workspace'))
-    index.write_text(markup.replace('BMRA Workspace', title))
-    # Static paths are absolute so the same frontend works at / and under /apps/<id>/.
-    (target / '.complete').write_text('ok\n')
+    index.write_text(markup.replace("BMRA Workspace", html.escape(suite.get("site_title", "BMRA Workspace"))))
+    (target / ".complete").write_text("ok\n")
     return modules
 
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument('command', choices=['field', 'suite-field', 'render-unit', 'build-frontend', 'frontend-id', 'validate'])
-    parser.add_argument('argument', nargs='?')
-    parser.add_argument('--config', default=str(ROOT / 'apps/sanger/backend/config/framework.yaml'))
-    args = parser.parse_args()
-    if args.command == 'suite-field':
-        values, _, root, current = suite_values()
-        print({'frontend_release_root': root, 'frontend_current': current}.get(args.argument, values.get(args.argument, '')))
-    elif args.command == 'frontend-id':
-        suite, apps, _, _ = suite_values()
-        digest = hashlib.sha256()
-        frontend_dirs = [ROOT / 'apps/hub/frontend', ROOT / 'packages/bmra_ui/frontend',
-                         *[ROOT / f'apps/{id}/frontend' for id in apps]]
-        paths = [ROOT / 'configs/framework.yaml',
-                 *[p for directory in frontend_dirs for p in directory.rglob('*') if p.is_file()],
-                 *[ROOT / f'apps/{id}/backend/config/framework.yaml' for id in apps],
-                 *[ROOT / f'apps/{id}/logo.png' for id in apps if (ROOT / f'apps/{id}/logo.png').is_file()]]
-        for path in sorted(paths):
-            digest.update(str(path.relative_to(ROOT)).encode() + b'\0' + path.read_bytes())
-        print(digest.hexdigest()[:16])
-    elif args.command == 'build-frontend':
-        build(Path(args.argument))
-    else:
-        app = app_values(args.config)
-        if args.command == 'field':
-            print(app[args.argument])
-        elif args.command == 'validate':
-            absolute(app['deploy_projects_dir'])
-            print('Configuration valid')
-        elif args.command == 'render-unit':
-            release = app['release_root'].removesuffix('/releases')
-            config = absolute(args.argument) if args.argument else str(Path(app['release_root']).parent / 'current/backend/config/framework.yaml')
-            data_root = str(Path(app['deploy_projects_dir']).parent)
-            frontend_env = ''
-            if app.get('serve_frontend', 'false').lower() in {'1', 'true', 'yes'}:
-                frontend_env = f"Environment=SANGER_FRONTEND_DIR={suite_values()[3]}\n"
-            print(f'''[Unit]
+def render_unit(app, config_path):
+    release = app["release_root"].removesuffix("/releases")
+    projects = app["deploy_projects_dir"]
+    data_root = str(Path(projects).parent)
+    return f"""[Unit]
 Description=BMRA Sanger API
 After=network.target
 
@@ -162,9 +176,9 @@ Type=simple
 User=bmra-sanger
 Group=bmra-sanger
 WorkingDirectory={release}/current/backend
-Environment=BMRA_SANGER_CONFIG={config}
-Environment=SANGER_PROJECTS_DIR={app['deploy_projects_dir']}
-{frontend_env}ExecStart={release}/current/backend/.venv/bin/uvicorn bmra_sanger.main:app --host {app['host']} --port {app['port']}
+Environment=BMRA_FRAMEWORK_CONFIG={config_path}
+Environment=SANGER_PROJECTS_DIR={projects}
+ExecStart={release}/current/backend/.venv/bin/uvicorn bmra_sanger.main:app --host {app['host']} --port {app['port']}
 Restart=on-failure
 RestartSec=3
 UMask=0027
@@ -175,8 +189,82 @@ ProtectHome=true
 ReadWritePaths={data_root} /var/lib/bmra/sanger
 
 [Install]
-WantedBy=multi-user.target''')
+WantedBy=multi-user.target"""
 
 
-if __name__ == '__main__':
+def render_nginx(suite, apps, frontend_current):
+    tls = bool(suite.get("gateway_tls_certificate"))
+    lines = [
+        "server {",
+        f"    listen {suite['gateway_host']}:{suite['gateway_port']}{' ssl' if tls else ''};",
+        "    server_name _;",
+        "    satisfy all;",
+    ]
+    for network in suite["gateway_allowed_cidrs"].split(","):
+        if network.strip():
+            lines.append(f"    allow {network.strip()};")
+    lines.append("    deny all;")
+    if tls:
+        lines.extend([
+            f"    ssl_certificate {suite['gateway_tls_certificate']};",
+            f"    ssl_certificate_key {suite['gateway_tls_key']};",
+        ])
+    if suite.get("gateway_password_file"):
+        lines.extend([
+            '    auth_basic "BMRA Hub";',
+            f"    auth_basic_user_file {suite['gateway_password_file']};",
+        ])
+    for id, app in apps.items():
+        prefix = app["api_prefix"]
+        lines.extend([
+            f"    location ^~ {prefix}/ {{",
+            *([f"        client_max_body_size {app['max_body_size']};"] if id == "sanger" else []),
+            f"        proxy_pass http://{app['host']}:{app['port']};",
+            "        proxy_set_header Host $host;",
+            "        proxy_set_header X-Forwarded-Proto $scheme;",
+            "        proxy_set_header X-Forwarded-For $remote_addr;",
+            "    }",
+        ])
+    lines.extend([
+        "    location / {",
+        f"        root {frontend_current};",
+        "        index index.html;",
+        "        try_files $uri $uri/ /index.html;",
+        "    }",
+        "}",
+    ])
+    return "\n".join(lines)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("command", choices=("field", "suite-field", "render-unit", "render-nginx", "build-frontend", "frontend-id", "validate"))
+    parser.add_argument("argument", nargs="?")
+    parser.add_argument("--config", type=Path, default=ROOT / "configs/framework.yaml")
+    parser.add_argument("--app", default="sanger")
+    args = parser.parse_args()
+    suite, apps, root, current = suite_values(args.config)
+    if args.command == "suite-field":
+        print({"frontend_release_root": root, "frontend_current": current}.get(args.argument, suite.get(args.argument, "")))
+    elif args.command == "field":
+        print(apps[args.app][args.argument])
+    elif args.command == "render-unit":
+        config_path = absolute(args.argument or "/opt/bmra/apps/sanger/current/backend/config/framework.yaml")
+        print(render_unit(apps["sanger"], config_path))
+    elif args.command == "render-nginx":
+        print(render_nginx(suite, apps, current))
+    elif args.command == "build-frontend":
+        build(Path(args.argument))
+    elif args.command == "frontend-id":
+        digest = hashlib.sha256()
+        directories = [ROOT / "apps/hub/frontend", ROOT / "packages/bmra_ui/frontend", *[ROOT / f"apps/{id}/frontend" for id in apps]]
+        paths = [args.config, *[p for directory in directories for p in directory.rglob("*") if p.is_file()], *[ROOT / f"apps/{id}/logo.png" for id in apps if (ROOT / f"apps/{id}/logo.png").is_file()]]
+        for path in sorted(paths):
+            digest.update(str(path.relative_to(ROOT)).encode() + b"\0" + path.read_bytes())
+        print(digest.hexdigest()[:16])
+    else:
+        print("Configuration valid")
+
+
+if __name__ == "__main__":
     main()

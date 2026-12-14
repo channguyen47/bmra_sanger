@@ -10,7 +10,7 @@ release_root="/opt/bmra/apps/sanger/releases"
 current_link="/opt/bmra/apps/sanger/current"
 pending_link="$current_link.pending.$$"
 unit_file="/etc/systemd/system/$service_name"
-config_file="$repo_root/apps/sanger/backend/config/framework.yaml"
+config_file="$repo_root/configs/framework.yaml"
 data_root="/srv/bmra/data/sanger"
 projects_dir="$data_root/projects"
 state_dir="/var/lib/bmra/sanger"
@@ -49,15 +49,11 @@ command -v "$python_bin" >/dev/null || fail "Python executable not found: $pytho
 if ! "$python_bin" -c 'import sys; sys.exit(sys.version_info < (3, 11))' >/dev/null 2>&1; then
     fail "Python 3.11 or newer is required; selected $python_bin ($("$python_bin" --version 2>&1))"
 fi
-# The app-owned repository file is the only configuration source.
-[[ -f "$config_file" && ! -L "$config_file" ]] || fail "Missing or symlinked app config: $config_file"
+# The root framework file is the only committed configuration source.
+[[ -f "$config_file" && ! -L "$config_file" ]] || fail "Missing or symlinked framework config: $config_file"
 "$python_bin" "$repo_root/deploy/linux/configure.py" validate --config "$config_file" >/dev/null
 release_root="$("$python_bin" "$repo_root/deploy/linux/configure.py" field release_root --config "$config_file")"
 projects_dir="$("$python_bin" "$repo_root/deploy/linux/configure.py" field deploy_projects_dir --config "$config_file")"
-serve_frontend="$("$python_bin" "$repo_root/deploy/linux/configure.py" field serve_frontend --config "$config_file")"
-if [[ "$serve_frontend" == "true" ]]; then
-    frontend_current="$("$python_bin" "$repo_root/deploy/linux/configure.py" suite-field frontend_current)"
-fi
 data_root="$(dirname "$projects_dir")"
 current_link="${release_root%/releases}/current"
 pending_link="$current_link.pending.$$"
@@ -84,6 +80,7 @@ for part in parts:
         digest.update(path.relative_to(root).as_posix().encode())
         digest.update(b"\0")
         digest.update(path.read_bytes())
+digest.update((root / "configs/framework.yaml").read_bytes())
 print(f"{version}-{digest.hexdigest()[:12]}")
 PY
 )"
@@ -95,7 +92,6 @@ if [[ "$dry_run" == true ]]; then
     printf 'Service: %s (enabled at boot)\n' "$service_name"
     printf 'Config source: %s\n' "$config_file"
     printf 'Project data: %s (existing data preserved)\n' "$projects_dir"
-    if [[ "$serve_frontend" == "true" ]]; then printf 'Frontend: %s (publish before setup)\n' "$frontend_current"; fi
     if [[ "$skip_legacy_data" == false && -d "$repo_root/data/projects" ]]; then
         printf 'Legacy data: copy %s/data/projects/ if the target is empty\n' "$repo_root"
     fi
@@ -103,9 +99,6 @@ if [[ "$dry_run" == true ]]; then
 fi
 
 [[ "$EUID" -eq 0 ]] || fail "Run with sudo or as root"
-if [[ "$serve_frontend" == "true" && ! -f "$frontend_current/.complete" ]]; then
-    fail "Frontend release missing at $frontend_current; run sudo bash deploy/linux/publish-frontend.sh first"
-fi
 [[ -d /run/systemd/system ]] || fail "This host is not running systemd"
 for required in systemctl flock useradd groupadd getent install curl; do
     command -v "$required" >/dev/null || fail "Missing required command: $required"
@@ -218,7 +211,7 @@ id -nG "$service_user" | tr ' ' '\n' | grep -qx "$service_user" ||
     fail "Existing $service_user account is not in the $service_user group"
 install -d -m 0750 -o "$service_user" -g "$service_user" "$state_dir"
 install -d -m 0750 -o root -g "$service_user" "$data_root"
-env -i PATH="$PATH" BMRA_SANGER_CONFIG="$release_dir/backend/config/framework.yaml" SANGER_PROJECTS_DIR="$projects_dir" \
+env -i PATH="$PATH" BMRA_FRAMEWORK_CONFIG="$release_dir/backend/config/framework.yaml" SANGER_PROJECTS_DIR="$projects_dir" \
     "$release_dir/backend/.venv/bin/python" - <<'PY'
 from pathlib import Path
 from bmra_sanger.config import load_settings

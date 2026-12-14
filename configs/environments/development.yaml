@@ -1,4 +1,0 @@
-# Example source-checkout profile; the applications load their own config.
-environment: development
-suite_config: configs/framework.yaml
-sanger_config: apps/sanger/backend/config/framework.yaml

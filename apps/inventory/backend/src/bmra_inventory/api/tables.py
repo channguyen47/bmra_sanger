@@ -3,7 +3,6 @@
 import csv
 import io
 import json
-import os
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query
@@ -11,9 +10,10 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from bmra_inventory.repository import DatabaseUnavailable, RowConflict, RowStore
+from bmra_inventory.config import database_dsn
 
 router = APIRouter()
-store = RowStore(lambda: os.environ.get("BMRA_INVENTORY_DATABASE_URL", ""))
+store = RowStore(database_dsn)
 
 TABLES = {
     "canonical-items": {"label": "Canonical items", "file": "DSM_VT_TB.xlsx", "sheet": "Canonical_Items", "fields": ["item_abbrev", "type", "canonical_name", "item_id", "item_id_eng"]},
