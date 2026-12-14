@@ -153,11 +153,16 @@ def build(target):
         logo = ROOT / f"apps/{id}/logo.png"
         if logo.is_file():
             shutil.copy2(logo, target / f"apps/{id}/logo.png")
-            modules[id]["logo"] = app["ui_prefix"] + "logo.png"
+            logo_hash = hashlib.sha256(logo.read_bytes()).hexdigest()[:12]
+            modules[id]["logo"] = app["ui_prefix"] + f"logo.png?v={logo_hash}"
     manifest = json.dumps(modules).replace("<", "\\u003c").replace(">", "\\u003e")
     (target / "config.js").write_text("window.BMRA_MODULES = " + manifest + ";\n")
     index = target / "index.html"
     markup = index.read_text().replace('<script type="module" src="/hub.js"></script>', '<script src="/config.js"></script>\n  <script type="module" src="/src/hub.js"></script>')
+    brand_logo = target / "shared/pctu-logo.png"
+    brand_hash = hashlib.sha256(brand_logo.read_bytes()).hexdigest()[:12] if brand_logo.is_file() else ""
+    if brand_hash:
+        markup = markup.replace('/shared/pctu-logo.png"', f'/shared/pctu-logo.png?v={brand_hash}"')
     index.write_text(markup.replace("BMRA Workspace", html.escape(suite.get("site_title", "BMRA Workspace"))))
     (target / ".complete").write_text("ok\n")
     return modules
@@ -230,6 +235,7 @@ def render_nginx(suite, apps, frontend_current):
         f"        root {frontend_current};",
         "        index index.html;",
         "        try_files $uri $uri/ /index.html;",
+        '        add_header Cache-Control "no-store" always;',
         "    }",
         "}",
     ])
@@ -258,7 +264,7 @@ def main():
     elif args.command == "frontend-id":
         digest = hashlib.sha256()
         directories = [ROOT / "apps/hub/frontend", ROOT / "packages/bmra_ui/frontend", *[ROOT / f"apps/{id}/frontend" for id in apps]]
-        paths = [args.config, *[p for directory in directories for p in directory.rglob("*") if p.is_file()], *[ROOT / f"apps/{id}/logo.png" for id in apps if (ROOT / f"apps/{id}/logo.png").is_file()]]
+        paths = [args.config, ROOT / "deploy/linux/configure.py", *[p for directory in directories for p in directory.rglob("*") if p.is_file()], *[ROOT / f"apps/{id}/logo.png" for id in apps if (ROOT / f"apps/{id}/logo.png").is_file()]]
         for path in sorted(paths):
             digest.update(str(path.relative_to(ROOT)).encode() + b"\0" + path.read_bytes())
         print(digest.hexdigest()[:16])

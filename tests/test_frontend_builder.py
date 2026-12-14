@@ -33,7 +33,7 @@ class FrontendBuilderTests(unittest.TestCase):
                 manifest = (output / "config.js").read_text()
                 self.assertIn('"sequence"', manifest)
                 self.assertIn('"sanger"', manifest)
-                self.assertIn('"logo": "/apps/sanger/logo.png"', manifest)
+                self.assertIn('"logo": "/apps/sanger/logo.png?v=', manifest)
                 self.assertNotIn('"logo": "/apps/sequence/logo.png"', manifest)
                 self.assertTrue((output / "apps/sequence/module.html").is_file())
                 self.assertIn("BMRA Workspace", (output / "index.html").read_text())

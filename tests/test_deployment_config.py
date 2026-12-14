@@ -32,6 +32,7 @@ class DeploymentConfigTests(unittest.TestCase):
             self.assertIn("proxy_pass http://127.0.0.1:18123;", gateway)
             self.assertIn("proxy_pass http://127.0.0.1:8103;", gateway)
             self.assertIn("client_max_body_size 6m;", gateway)
+            self.assertIn('add_header Cache-Control "no-store" always;', gateway)
             with patch.dict(os.environ, {"BMRA_FRAMEWORK_CONFIG": str(config)}, clear=True):
                 self.assertEqual(load_settings().port, 18123)
             config.write_text(config.read_text().replace("inventory_port: 8103", "inventory_port: 18123"))
