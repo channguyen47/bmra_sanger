@@ -100,6 +100,10 @@ def build(target):
     for id, app in apps.items():
         shutil.copytree(ROOT / f'apps/{id}/frontend', target / f'apps/{id}')
         modules[id] = {key: app[key] for key in ('name', 'description', 'ui_prefix', 'api_prefix')}
+        logo = ROOT / f'apps/{id}/logo.png'
+        if logo.is_file():
+            shutil.copy2(logo, target / f'apps/{id}/logo.png')
+            modules[id]['logo'] = app['ui_prefix'] + 'logo.png'
     # JSON is a valid JavaScript expression; escape HTML-sensitive characters in generated script.
     manifest = json.dumps(modules).replace('<', '\\u003c').replace('>', '\\u003e')
     (target / 'config.js').write_text('window.BMRA_MODULES = ' + manifest + ';\n')
@@ -124,7 +128,13 @@ def main():
     elif args.command == 'frontend-id':
         suite, apps, _, _ = suite_values()
         digest = hashlib.sha256()
-        for path in sorted([ROOT / 'configs/framework.yaml', *[p for d in (ROOT/'apps/hub/frontend', ROOT/'packages/bmra_ui/frontend', *[ROOT/f'apps/{id}/frontend' for id in apps]) for p in d.rglob('*') if p.is_file()], *[ROOT/f'apps/{id}/backend/config/framework.yaml' for id in apps]]):
+        frontend_dirs = [ROOT / 'apps/hub/frontend', ROOT / 'packages/bmra_ui/frontend',
+                         *[ROOT / f'apps/{id}/frontend' for id in apps]]
+        paths = [ROOT / 'configs/framework.yaml',
+                 *[p for directory in frontend_dirs for p in directory.rglob('*') if p.is_file()],
+                 *[ROOT / f'apps/{id}/backend/config/framework.yaml' for id in apps],
+                 *[ROOT / f'apps/{id}/logo.png' for id in apps if (ROOT / f'apps/{id}/logo.png').is_file()]]
+        for path in sorted(paths):
             digest.update(str(path.relative_to(ROOT)).encode() + b'\0' + path.read_bytes())
         print(digest.hexdigest()[:16])
     elif args.command == 'build-frontend':

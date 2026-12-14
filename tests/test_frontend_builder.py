@@ -29,12 +29,16 @@ class FrontendBuilderTests(unittest.TestCase):
                 frontend = root / f'apps/{id}/frontend'
                 frontend.mkdir(parents=True)
                 (frontend / 'module.html').write_text(f'<section id="{id}-page"></section>')
+            (root / 'apps/sanger/logo.png').write_bytes(b'logo fixture')
             with patch.object(configure, 'ROOT', root):
                 output = root / 'output'
                 configure.build(output)
                 manifest = (output / 'config.js').read_text()
                 self.assertIn('"sequence"', manifest)
                 self.assertIn('"sanger"', manifest)
+                self.assertIn('"logo": "/apps/sanger/logo.png"', manifest)
+                self.assertNotIn('"logo": "/apps/sequence/logo.png"', manifest)
+                self.assertEqual((output / 'apps/sanger/logo.png').read_bytes(), b'logo fixture')
                 self.assertTrue((output / 'apps/sequence/module.html').is_file())
                 self.assertIn('BMRA Lab', (output / 'index.html').read_text())
                 (root / 'apps/sequence/backend/config/framework.yaml').write_text('app_id: sequence\nport: 8102\n')

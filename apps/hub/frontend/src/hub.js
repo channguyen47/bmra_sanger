@@ -14,7 +14,16 @@ for (const [id, module] of Object.entries(modules)) {
   navigation.append(button);
   const card = document.createElement('button');
   card.className = 'module-card';
-  card.textContent = module.name;
+  if (module.logo) {
+    const logo = document.createElement('img');
+    logo.className = 'module-logo';
+    logo.src = module.logo;
+    logo.alt = '';
+    card.append(logo);
+  }
+  const name = document.createElement('strong');
+  name.textContent = module.name;
+  card.append(name);
   const description = document.createElement('span');
   description.className = 'module-description';
   description.textContent = module.description || '';
