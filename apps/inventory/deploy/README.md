@@ -22,6 +22,10 @@ put the password in Git, a YAML file, or a shell command argument.
 
 Create a service-owned password file. The line format is
 `host:port:database:user:password`, matching `configs/apps/inventory.yaml`.
+For the default configuration, its entry is
+`127.0.0.1:5432:bmra_ws:bmra_ws:<the role's actual password>`; replace the
+bracketed text with the password and do not include the brackets. A file that
+exists but has no matching, nonempty entry causes `fe_sendauth: no password supplied`.
 Use a secure editor so the password does not enter shell history:
 
 ```bash
@@ -64,6 +68,17 @@ and enables `bmra-inventory.service`, and checks database readiness. A failed
 service activation restores the previous unit and release link. Database
 migrations and seed import are deliberate steps before service installation;
 the installer does not modify existing rows.
+
+If an earlier install logged `status=203/EXEC` for `uvicorn`, rerun the updated
+installer. It repairs virtual environment traversal permissions in the existing
+release and checks that the service account can execute `uvicorn` before
+restarting systemd.
+
+The installer also tests the database connection and `inventory.editor_rows`
+as `bmra-inventory` before changing the unit. If it reports authentication
+failure, check the password file against the host, port, database, and user in
+`configs/apps/inventory.yaml`. If it reports a missing relation, apply the
+schema migration in step 1.
 
 ## 3. Publish the frontend and gateway
 

@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Install the Inventory API after its PostgreSQL schema and credentials exist.
 set -Eeuo pipefail
-umask 027
+# The release is root-owned but must be traversable by the service account.
+# The PostgreSQL password file is separately locked down to 0600 below.
+umask 022
 
 repo_root="$(cd "$(dirname "$0")/../../../.." && pwd)"
 framework="$repo_root/configs/framework.yaml"
@@ -43,7 +45,7 @@ if [[ "${1:-}" == "--dry-run" && "$#" -eq 1 ]]; then
 fi
 [[ "$#" -eq 0 ]] || { printf 'Usage: sudo bash apps/inventory/deploy/linux/setup.sh [--dry-run]\n' >&2; exit 2; }
 [[ "$EUID" -eq 0 && -d /run/systemd/system ]] || { printf 'Run as root on a systemd host\n' >&2; exit 1; }
-for command in systemctl flock useradd groupadd getent install curl; do command -v "$command" >/dev/null; done
+for command in systemctl flock useradd groupadd getent install curl runuser; do command -v "$command" >/dev/null; done
 [[ -f "$passfile" && ! -L "$passfile" ]] || { printf 'Create the private PostgreSQL password file first: %s\n' "$passfile" >&2; exit 1; }
 [[ -L "$current" || ! -e "$current" ]] || { printf 'Current release is not a symlink\n' >&2; exit 1; }
 [[ ! -L "$unit" ]] || { printf 'Refusing symlinked service unit\n' >&2; exit 1; }
@@ -66,6 +68,7 @@ rollback() {
     status="$?"
     trap - ERR
     if [[ "$started" == true ]]; then
+        systemctl stop "$service" || true
         if [[ -n "$previous" ]]; then
             ln -s "$previous" "$current.rollback.$$"
             mv -Tf "$current.rollback.$$" "$current"
@@ -107,6 +110,64 @@ if [[ ! -d "$release" ]]; then
 elif [[ ! -f "$release/.complete" || ! -x "$release/backend/.venv/bin/python" ]]; then
     printf 'Incomplete release: %s\n' "$release" >&2; exit 1
 fi
+# Repair releases built by earlier installers with umask 027 as well as new ones.
+# The venv contains code and dependencies, never the PostgreSQL password.
+chmod -R a+rX "$release/backend/.venv"
+runuser -u "$service_user" -- "$release/backend/.venv/bin/uvicorn" --version >/dev/null
+# Check the exact credentials and schema as the service account before touching
+# the unit. This reports authentication and missing-schema errors directly.
+env -u BMRA_INVENTORY_DATABASE_URL -u PGPASSWORD \
+    BMRA_INVENTORY_CONFIG="$release/backend/config/inventory.yaml" PGPASSFILE="$passfile" \
+    runuser -u "$service_user" -- "$release/backend/.venv/bin/python" - "$passfile" <<'PY'
+import os
+import sys
+from pathlib import Path
+
+import psycopg
+from bmra_inventory.config import database_dsn
+from bmra_core.config import read_flat_config
+
+passfile = Path(sys.argv[1])
+if os.environ.get("PGPASSFILE") != str(passfile):
+    raise SystemExit("Inventory database preflight failed: PGPASSFILE was not passed to the service account")
+try:
+    lines = passfile.read_text().splitlines()
+except OSError as error:
+    raise SystemExit(f"Inventory database preflight failed: cannot read password file: {error}") from error
+
+settings = read_flat_config(Path(os.environ["BMRA_INVENTORY_CONFIG"]))
+expected = (settings["postgres_host"], settings["postgres_port"],
+            settings["postgres_database"], settings["postgres_user"])
+
+def fields_of(line):
+    fields, part, escaped = [], [], False
+    for char in line:
+        if escaped:
+            part.append(char)
+            escaped = False
+        elif char == "\\":
+            escaped = True
+        elif char == ":":
+            fields.append("".join(part))
+            part = []
+        else:
+            part.append(char)
+    fields.append("".join(part))
+    return fields
+
+matches = [parts for line in lines if line and not line.startswith("#")
+           if len(parts := fields_of(line)) == 5
+           and all(actual in (want, "*") for actual, want in zip(parts[:4], expected))]
+if not matches or not matches[0][4]:
+    raise SystemExit("Inventory database preflight failed: password file has no matching nonempty entry for "
+                     + ":".join(expected) + "; use host:port:database:user:password")
+
+try:
+    with psycopg.connect(database_dsn(), connect_timeout=3) as connection:
+        connection.execute("SELECT 1 FROM inventory.editor_rows LIMIT 0")
+except Exception as error:
+    raise SystemExit(f"Inventory database preflight failed: {error}") from error
+PY
 
 cat > "$work/service" <<EOF
 [Unit]
@@ -144,7 +205,13 @@ for attempt in {1..20}; do
     if curl --fail --silent --noproxy '*' --max-time 2 "http://${host}:${port}/api/inventory/v1/health/ready" >/dev/null; then ready=true; break; fi
     sleep 0.5
 done
-[[ "$ready" == true ]] || { printf 'Inventory API failed readiness; inspect journalctl -u %s\n' "$service" >&2; false; }
+if [[ "$ready" != true ]]; then
+    printf 'Inventory API failed readiness; response:\n' >&2
+    curl --silent --show-error --noproxy '*' --max-time 3 \
+        "http://${host}:${port}/api/inventory/v1/health/ready" >&2 || true
+    printf '\nInspect journalctl -u %s\n' "$service" >&2
+    false
+fi
 systemctl is-active --quiet "$service"
 started=false
 printf 'Installed %s; Inventory API ready on %s:%s\n' "$release_id" "$host" "$port"
