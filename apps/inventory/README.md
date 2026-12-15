@@ -24,6 +24,9 @@ The API still loads and saves the full row, including fields hidden from the gri
 The grid uses the locally published Tabulator 6.7.1 assets in
 `frontend/vendor/tabulator/` under its MIT license. Cell edits save when editing
 ends; block paste saves the affected rows through a revision-checked batch API.
+Click a row to enable Delete row; deletion requires confirmation and checks the
+row revision. `frontend_max_cell_length` limits editable cell text in Tabulator
+and is checked again before frontend saves, including after a block paste.
 
 Liveness is at `/api/inventory/v1/health/live`, database readiness at
 `/api/inventory/v1/health/ready`, and OpenAPI documentation at

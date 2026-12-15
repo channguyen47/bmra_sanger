@@ -10,6 +10,7 @@ const search = root.querySelector('#inventory-search');
 const size = 100;
 let tables = [], table = null, editor = null, rows = [];
 let offset = 0, total = 0, searchTimer, saveTimer, generation = 0;
+let selectedRowId = null;
 let saving = Promise.resolve();
 const originals = new Map();
 
@@ -32,6 +33,15 @@ function saveChanges() {
     const changes = changedRows();
     if (!changes.length) return;
     try {
+      for (const change of changes) {
+        const previous = originals.get(change.id).data;
+        for (const field of table.visible_columns) {
+          const value = change.data[field];
+          if (value !== previous[field] && typeof value === 'string' && value.length > table.max_cell_length) {
+            throw new Error(`${field} exceeds ${table.max_cell_length} characters; shorten it before leaving this table`);
+          }
+        }
+      }
       const result = await apiRequest(base, `/tables/${table.id}/rows`, {
         method: 'PUT', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ rows: changes }),
@@ -58,11 +68,17 @@ function renderMenu() {
 }
 function renderGrid() {
   editor?.destroy(); editor = null; grid.replaceChildren();
+  selectedRowId = null;
+  root.querySelector('#inventory-delete').disabled = true;
   if (table && rows.length) {
     editor = new Tabulator(grid, {
       data: rows.map(row => ({ ...row.data, id: row.id })),
       index: 'id',
-      columns: table.visible_columns.map(field => ({ title: field, field, editor: 'input', headerSort: false, minWidth: 145 })),
+      columns: table.visible_columns.map(field => ({
+        title: field, field, editor: 'input', headerSort: false, minWidth: 145,
+        editorParams: { elementAttributes: { maxlength: String(table.max_cell_length) } },
+        validator: `maxLength:${table.max_cell_length}`,
+      })),
       height: '65vh', layout: 'fitDataStretch',
       rowHeader: { frozen: true, width: 58, headerSort: false, formatter: cell => offset + cell.getRow().getPosition() },
       selectableRange: 1, selectableRangeRows: true, selectableRangeColumns: true,
@@ -73,6 +89,12 @@ function renderGrid() {
     editor.on('cellEdited', scheduleSave);
     editor.on('clipboardPasted', scheduleSave);
     editor.on('rangeEdited', scheduleSave);
+    editor.on('rowClick', (_event, row) => {
+      grid.querySelector('.inventory-delete-target')?.classList.remove('inventory-delete-target');
+      selectedRowId = row.getData().id;
+      row.getElement().classList.add('inventory-delete-target');
+      root.querySelector('#inventory-delete').disabled = false;
+    });
   } else grid.textContent = table ? 'No rows match this table and search.' : 'Select a table.';
   root.querySelector('#inventory-count').textContent = `${total} rows`;
   root.querySelector('#inventory-page-label').textContent = total ? `${offset + 1}–${Math.min(offset + rows.length, total)} of ${total}` : '0 rows';
@@ -118,6 +140,25 @@ root.querySelector('#inventory-add').addEventListener('click', async () => {
     offset = Math.floor(total / size) * size;
     await loadRows(); notice(`Added row ${created.id}.`);
   } catch (error) { notice(error.message, true); }
+});
+root.querySelector('#inventory-delete').addEventListener('click', async () => {
+  if (!table || selectedRowId == null) return;
+  const rowId = selectedRowId;
+  const position = offset + (editor?.getRow(rowId)?.getPosition() || 0);
+  if (!confirm(`Delete row ${position}? This cannot be undone.`)) return;
+  const button = root.querySelector('#inventory-delete');
+  button.disabled = true;
+  try {
+    await saveChanges();
+    const revision = originals.get(rowId)?.revision;
+    if (!revision) throw new Error('Selected row is no longer available');
+    await apiRequest(base, `/tables/${table.id}/rows/${rowId}`, {
+      method: 'DELETE', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ revision }),
+    });
+    if (total - 1 <= offset && offset > 0) offset -= size;
+    await loadRows(); notice(`Deleted row ${position}.`);
+  } catch (error) { notice(error.message, true); button.disabled = false; }
 });
 root.querySelector('#inventory-export').addEventListener('click', async () => {
   if (!table) return;

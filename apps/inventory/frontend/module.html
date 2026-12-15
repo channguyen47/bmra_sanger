@@ -4,8 +4,8 @@
   <div class="inventory-layout">
     <nav class="inventory-menu panel" aria-label="Inventory editor modules"><h2>Editor modules</h2><div id="inventory-tables"></div></nav>
     <section class="inventory-editor panel" aria-label="Spreadsheet editor">
-      <div class="inventory-toolbar"><div><h2 id="inventory-title">Select a table</h2><span id="inventory-count"></span></div><div class="inventory-actions"><input id="inventory-search" type="search" placeholder="Search rows" aria-label="Search rows"><button id="inventory-add" type="button">Add row</button><button id="inventory-export" type="button">Export CSV</button></div></div>
-      <p id="inventory-hint" class="inventory-hint">Double-click a cell to edit. Changes save when editing ends. Select a block and use Ctrl+C / Ctrl+V to copy and paste.</p>
+      <div class="inventory-toolbar"><div><h2 id="inventory-title">Select a table</h2><span id="inventory-count"></span></div><div class="inventory-actions"><input id="inventory-search" type="search" placeholder="Search rows" aria-label="Search rows"><button id="inventory-add" type="button">Add row</button><button id="inventory-delete" type="button" disabled>Delete row</button><button id="inventory-export" type="button">Export CSV</button></div></div>
+      <p id="inventory-hint" class="inventory-hint">Click a row to select it for deletion. Double-click a cell to edit. Changes save when editing ends. Select a block and use Ctrl+C / Ctrl+V to copy and paste.</p>
       <div id="inventory-grid" class="inventory-grid" role="region" aria-label="Table rows" tabindex="0"></div>
       <div class="inventory-pager"><button id="inventory-prev" type="button">Previous</button><span id="inventory-page-label"></span><button id="inventory-next" type="button">Next</button></div>
     </section>

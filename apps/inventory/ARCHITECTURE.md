@@ -65,6 +65,7 @@ The current API routes are:
 | POST | `/api/inventory/v1/tables/{table}/rows` | Add a row |
 | PUT | `/api/inventory/v1/tables/{table}/rows/{id}` | Replace row data with revision check |
 | PUT | `/api/inventory/v1/tables/{table}/rows` | Atomically replace multiple rows with revision checks |
+| DELETE | `/api/inventory/v1/tables/{table}/rows/{id}` | Delete one row with revision check |
 | GET | `/api/inventory/v1/tables/{table}/export?format=csv|json&q=` | Extract rows |
 
 The database connection uses the root framework settings and a password

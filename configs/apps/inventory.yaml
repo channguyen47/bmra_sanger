@@ -9,6 +9,8 @@ postgres_host: 127.0.0.1
 postgres_port: 5432
 postgres_user: bmra_ws
 postgres_database: bmra_ws
+# Frontend editing settings.
+frontend_max_cell_length: 255
 # Ordered columns shown in each editor; JSON arrays are valid YAML flow lists.
 visible_columns_canonical_items: ["item_abbrev", "canonical_name", "type", "item_id_eng"]
 visible_columns_consumables: ["item_unique_id", "item_common_name", "catalog", "brand", "brand_cat_amount", "quantity", "brand_unit", "unit_price", "total_price", "purchase_date", "supplier"]

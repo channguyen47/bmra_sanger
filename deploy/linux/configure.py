@@ -17,7 +17,7 @@ BASE_KEYS = {
 }
 APP_KEYS = {"id", "name", "description", "host", "port", "service_name", "release_root"}
 SANGER_KEYS = {"projects_dir", "deploy_projects_dir", "allowed_cidrs", "cors_origins", "max_body_size"}
-INVENTORY_KEYS = {"postgres_host", "postgres_port", "postgres_user", "postgres_database"}
+INVENTORY_KEYS = {"postgres_host", "postgres_port", "postgres_user", "postgres_database", "frontend_max_cell_length"}
 INVENTORY_COLUMN_KEYS = {"visible_columns_canonical_items", "visible_columns_consumables",
                          "visible_columns_kits", "visible_columns_equipment"}
 INTRANET_NETWORKS = tuple(ipaddress.ip_network(value) for value in (
@@ -144,6 +144,8 @@ def suite_values(path=None):
             for key in ("postgres_user", "postgres_database"):
                 if not re.fullmatch(r"[a-z_][a-z0-9_]*", values[key]):
                     raise ValueError(f"Invalid {key}")
+            if not re.fullmatch(r"[1-9][0-9]*", values["frontend_max_cell_length"]) or int(values["frontend_max_cell_length"]) > 10000:
+                raise ValueError("frontend_max_cell_length must be between 1 and 10000")
             for key in INVENTORY_COLUMN_KEYS:
                 try:
                     columns = json.loads(values[key])

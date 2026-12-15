@@ -117,6 +117,21 @@ class RowStore:
         except Exception as error:
             raise DatabaseUnavailable("Inventory batch update failed") from error
 
+    def delete(self, table: str, row_id: int, revision: int) -> bool:
+        try:
+            with self.connect() as connection:
+                deleted = connection.execute(
+                    "DELETE FROM inventory.editor_rows WHERE module=%s AND id=%s AND revision=%s RETURNING id",
+                    (table, row_id, revision),
+                ).fetchone()
+                if deleted is None:
+                    raise RowConflict("Row was changed or removed; reload before deleting")
+                return True
+        except (DatabaseUnavailable, RowConflict):
+            raise
+        except Exception as error:
+            raise DatabaseUnavailable("Inventory delete failed") from error
+
     def export(self, table: str, q: str):
         try:
             with self.connect() as connection:

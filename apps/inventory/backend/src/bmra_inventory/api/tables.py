@@ -10,7 +10,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from bmra_inventory.repository import DatabaseUnavailable, RowConflict, RowStore
-from bmra_inventory.config import database_dsn, visible_columns
+from bmra_inventory.config import database_dsn, frontend_max_cell_length, visible_columns
 
 router = APIRouter()
 store = RowStore(database_dsn)
@@ -34,6 +34,10 @@ class RowUpdate(BaseModel):
 
 class BatchUpdate(BaseModel):
     rows: list[dict[str, Any]] = Field(min_length=1, max_length=500)
+
+
+class RowDelete(BaseModel):
+    revision: int = Field(ge=1)
 
 
 def table_or_404(table: str) -> dict:
@@ -66,8 +70,9 @@ def ready() -> dict[str, str]:
 
 @router.get("/tables")
 def tables() -> list[dict]:
+    max_cell_length = frontend_max_cell_length()
     return [{"id": key, "label": value["label"], "fields": value["fields"],
-             "visible_columns": visible_columns(key, value["fields"])}
+             "visible_columns": visible_columns(key, value["fields"]), "max_cell_length": max_cell_length}
             for key, value in TABLES.items()]
 
 
@@ -133,6 +138,16 @@ def update_rows(table: str, payload: BatchUpdate) -> dict:
         return {"rows": store.update_many(table, updates)}
     except (DatabaseUnavailable, RowConflict) as error:
         raise db_error(error) from error
+
+
+@router.delete("/tables/{table}/rows/{row_id}")
+def delete_row(table: str, row_id: int, payload: RowDelete) -> dict:
+    table_or_404(table)
+    try:
+        store.delete(table, row_id, payload.revision)
+    except (DatabaseUnavailable, RowConflict) as error:
+        raise db_error(error) from error
+    return {"deleted": row_id}
 
 
 @router.get("/tables/{table}/export")

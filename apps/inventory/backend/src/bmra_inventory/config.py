@@ -43,6 +43,16 @@ def visible_columns(table: str, allowed_fields: list[str]) -> list[str]:
     return columns
 
 
+def frontend_max_cell_length() -> int:
+    try:
+        value = int(app_config()["frontend_max_cell_length"])
+    except (KeyError, ValueError) as error:
+        raise ValueError("Invalid frontend_max_cell_length in inventory config") from error
+    if not 1 <= value <= 10000:
+        raise ValueError("Invalid frontend_max_cell_length in inventory config")
+    return value
+
+
 def database_dsn() -> str:
     override = os.getenv("BMRA_INVENTORY_DATABASE_URL")
     if override:
