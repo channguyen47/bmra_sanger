@@ -1,0 +1,68 @@
+{
+  "title": "Campus Water Quality Survey",
+  "slug": "campus-water-quality-survey",
+  "abstract": "A classroom demonstration of sampling design and basic water-quality measurements at fictional campus sites.",
+  "research_status": "completed",
+  "publication_status": "published",
+  "start_date": "2026-01-15",
+  "end_date": "2026-06-15",
+  "members": [
+    {
+      "name": "Demo Student 01",
+      "affiliation": "BMRA Demo Programme",
+      "academic_title": "",
+      "role": "student",
+      "display_order": 0
+    },
+    {
+      "name": "Demo Supervisor A",
+      "affiliation": "BMRA Demo Programme",
+      "academic_title": "Dr.",
+      "role": "supervisor",
+      "display_order": 1
+    }
+  ],
+  "sections": [
+    {
+      "heading": "Background",
+      "path": "sections/00-background.md",
+      "display_order": 0
+    },
+    {
+      "heading": "Objectives",
+      "path": "sections/01-objectives.md",
+      "display_order": 1
+    },
+    {
+      "heading": "Methodology",
+      "path": "sections/02-methodology.md",
+      "display_order": 2
+    },
+    {
+      "heading": "Results and conclusions",
+      "path": "sections/03-results-and-conclusions.md",
+      "display_order": 3
+    }
+  ],
+  "assets": [
+    {
+      "path": "assets/overview.png",
+      "label": "Synthetic overview chart",
+      "kind": "graphic",
+      "media_type": "image/png"
+    },
+    {
+      "path": "assets/project-summary.pdf",
+      "label": "Demonstration project summary",
+      "kind": "document",
+      "media_type": "application/pdf"
+    }
+  ],
+  "links": [
+    {
+      "label": "About this synthetic example",
+      "url": "https://example.org/",
+      "display_order": 0
+    }
+  ]
+}

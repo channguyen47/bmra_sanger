@@ -27,12 +27,34 @@ Public gallery items include `thumbnail_asset_id` for the first published image.
 ## Deployment
 
 1. On the PostgreSQL host, run `psql -X -v ON_ERROR_STOP=1 -U postgres -d bmra_ws -f apps/student_portal/backend/migrations/000_roles.sql` as a database administrator. Set both role passwords interactively with `\password bmra_student_portal_admin` and `\password bmra_student_portal_public`. These are distinct from `bmra_ws` and must not be given other schema grants.
-2. Run `001_portal.sql` as `bmra_student_portal_admin`. Run `002_seed.sql` as that role only if synthetic demo content is wanted. The migrations are additive; back up the database before applying them. The service never applies migrations automatically.
+2. Run `001_portal.sql` as `bmra_student_portal_admin`. The migrations are additive; back up the database before applying them. The service never applies migrations automatically.
 3. Create `/etc/bmra/student_portal/pgpass` with two `host:port:database:user:password` entries for the admin and public roles, and `/etc/bmra/student_portal/admin_token` with a random token of at least 32 characters. Keep both outside Git. The installer makes them service-owned and mode `0600`.
 4. Set the non-secret listener, database identity, asset directory, and optional CORS origins in `configs/apps/student_portal.yaml`. Run `bash apps/student_portal/deploy/linux/setup.sh --dry-run`, then `sudo bash apps/student_portal/deploy/linux/setup.sh`. Check `/api/student_portal/v1/health/ready` on loopback.
 5. Publish the internal Hub using the existing `deploy/linux/publish-frontend.sh` and `deploy/linux/install-gateway.sh`. It serves the admin module through the intranet gateway. For a public demonstration, copy `demo/` to a separate static host, edit `demo/config.js` to point to the public API origin, and adapt `deploy/public-nginx.example.conf`. The public ingress exposes only GET project and asset routes; it must not proxy `/admin`, `/docs`, or internal BMRA APIs. Use HTTPS.
 
 The Hub currently has no user identity layer. Its portal editor therefore asks a curator for the service token, which stays in page memory. Restrict Hub access to trusted staff and issue a separate token per deployment. This is an MVP control, not an individual-user audit system. Rotate the token by changing the file and restarting the service. Back up the `student_portal` schema **and** the asset directory together and test restore before publishing real projects.
+
+## Synthetic seed projects
+
+Six project folders are in [`seed_data/projects/`](seed_data/projects/). They contain
+fictional people, four Markdown sections per project, a PNG chart and PDF
+summary per project, and one DOCX example. Validate the bundle without a
+database, then import after the schema, editor credentials, and asset directory
+are ready:
+
+```bash
+PYTHONPATH=apps/student_portal/backend/src:packages/bmra_core/src \
+  .venv/bin/python -m bmra_student_portal.seed
+PGPASSFILE=/etc/bmra/student_portal/pgpass \
+  PYTHONPATH=apps/student_portal/backend/src:packages/bmra_core/src \
+  .venv/bin/python -m bmra_student_portal.seed --apply
+```
+
+Run `--apply` as the portal service account or another account with editor-role
+credentials and write access to the configured asset directory. A repeat run
+skips existing slugs and does not overwrite curator edits or duplicate files.
+All six examples are published so they appear in the gallery immediately after
+import. Do not use these examples as scientific findings.
 
 ## Tests
 

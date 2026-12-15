@@ -42,7 +42,7 @@ bash scripts/setup-dev.sh
 .venv/bin/python -m pytest -q
 ```
 
-These scripts are local test tools. The setup script creates `.venv` and installs `bmra_core`, `bmra_bio`, `bmra_contracts`, `bmra_sanger`, and `bmra_inventory` in editable mode. It needs access to the declared Python packages. HTTP integration tests bind a temporary local loopback port and use synthetic data.
+These scripts are local test tools. The setup script creates `.venv` and installs `bmra_core`, `bmra_bio`, `bmra_contracts`, `bmra_sanger`, `bmra_inventory`, and `bmra_student_portal` in editable mode. It needs access to the declared Python packages. HTTP integration tests bind a temporary local loopback port and use synthetic data. The portal's six fictional project folders and importer are described in its [README](apps/student_portal/README.md).
 
 To start the Sanger API in a source checkout:
 

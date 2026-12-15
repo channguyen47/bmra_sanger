@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from bmra_student_portal.storage import FileStorage, validated
+from bmra_student_portal.seed import load_bundle
 
 
 def test_file_storage_rejects_unsafe_content_and_keys(tmp_path):
@@ -21,6 +22,15 @@ def test_file_storage_rejects_unsafe_content_and_keys(tmp_path):
         validated(b"%PDF-" + b"x" * (10 * 1024 * 1024), "application/pdf")
     store.delete(key)
     assert not store.path(key).exists()
+
+
+def test_synthetic_project_bundle_is_complete():
+    projects = load_bundle()
+    assert len(projects) == 6
+    assert len({project["slug"] for project in projects}) == 6
+    assert all(len(project["members"]) == 2 and len(project["sections"]) == 4 for project in projects)
+    assert sum(len(project["assets"]) for project in projects) == 13
+    assert all(project["publication_status"] == "published" for project in projects)
 
 
 @pytest.mark.skipif(not (os.getenv("BMRA_PORTAL_TEST_ADMIN_DSN") and os.getenv("BMRA_PORTAL_TEST_PUBLIC_DSN")),
