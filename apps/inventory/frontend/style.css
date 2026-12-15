@@ -1,3 +1,4 @@
+@import url('/apps/inventory/vendor/tabulator/tabulator.min.css');
 .inventory-layout{display:grid;grid-template-columns:215px minmax(0,1fr);gap:16px;margin-top:20px;align-items:start}
 .inventory-menu,.inventory-editor{padding:18px;min-width:0}
 .inventory-menu h2,.inventory-editor h2{margin:0 0 14px;font-size:18px}
@@ -9,15 +10,8 @@
 .inventory-actions input{min-width:180px}
 .inventory-actions button,.inventory-pager button,.inventory-grid button{cursor:pointer}
 .inventory-hint{font-size:13px;color:#617487}
-.inventory-grid{overflow:auto;max-height:65vh;min-height:260px;border:1px solid #d8e3ec;border-radius:8px}
-.inventory-grid table{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%;font-size:13px}
-.inventory-grid th,.inventory-grid td{border-right:1px solid #e0e8f0;border-bottom:1px solid #e0e8f0;padding:0;min-width:145px;max-width:360px;background:#fff}
-.inventory-grid th{position:sticky;top:0;background:#edf4fb;z-index:1;text-align:left;padding:9px;white-space:nowrap}
-.inventory-grid td:first-child,.inventory-grid th:first-child{position:sticky;left:0;min-width:78px;z-index:2;background:#f7fafe}
-.inventory-grid td:first-child{padding:8px}
-.inventory-grid td input{width:100%;min-width:145px;box-sizing:border-box;border:0;background:transparent;padding:9px;color:inherit;font:inherit}
-.inventory-grid td input:focus{outline:2px solid #478cc7;outline-offset:-2px;background:#fff}
-.inventory-grid td input.modified{background:#fff6d7}
-.inventory-grid .row-actions{min-width:80px;text-align:center;padding:4px}
+.inventory-grid{min-height:260px;border:1px solid #d8e3ec;border-radius:8px;font-size:13px}
+.inventory-grid.tabulator .tabulator-header{background:#edf4fb}
+.inventory-grid.tabulator .tabulator-col{background:#edf4fb}
 .inventory-pager{display:flex;justify-content:flex-end;align-items:center;gap:12px;margin-top:12px}
 @media(max-width:850px){.inventory-layout{grid-template-columns:1fr}#inventory-tables{display:flex;overflow:auto}}

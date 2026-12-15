@@ -1,5 +1,7 @@
 """Small PostgreSQL row store; app-specific inventory tables follow later."""
 
+from __future__ import annotations
+
 from collections.abc import Callable
 
 
@@ -94,6 +96,26 @@ class RowStore:
             raise
         except Exception as error:
             raise DatabaseUnavailable("Inventory update failed") from error
+
+    def update_many(self, table: str, updates: list[dict]):
+        try:
+            from psycopg.types.json import Jsonb
+            with self.connect() as connection:
+                changed = []
+                for update in updates:
+                    row = connection.execute(
+                        "UPDATE inventory.editor_rows SET data=%s, revision=revision+1, updated_at=now() "
+                        "WHERE module=%s AND id=%s AND revision=%s RETURNING id, source_row, data, revision",
+                        (Jsonb(update["data"]), table, update["id"], update["revision"]),
+                    ).fetchone()
+                    if row is None:
+                        raise RowConflict("A row was changed or removed; reload before saving")
+                    changed.append(row)
+                return changed
+        except (DatabaseUnavailable, RowConflict):
+            raise
+        except Exception as error:
+            raise DatabaseUnavailable("Inventory batch update failed") from error
 
     def export(self, table: str, q: str):
         try:

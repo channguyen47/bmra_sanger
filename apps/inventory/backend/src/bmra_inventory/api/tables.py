@@ -10,7 +10,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from bmra_inventory.repository import DatabaseUnavailable, RowConflict, RowStore
-from bmra_inventory.config import database_dsn
+from bmra_inventory.config import database_dsn, visible_columns
 
 router = APIRouter()
 store = RowStore(database_dsn)
@@ -30,6 +30,10 @@ class RowCreate(BaseModel):
 class RowUpdate(BaseModel):
     revision: int = Field(ge=1)
     data: dict[str, Any]
+
+
+class BatchUpdate(BaseModel):
+    rows: list[dict[str, Any]] = Field(min_length=1, max_length=500)
 
 
 def table_or_404(table: str) -> dict:
@@ -62,7 +66,9 @@ def ready() -> dict[str, str]:
 
 @router.get("/tables")
 def tables() -> list[dict]:
-    return [{"id": key, **value} for key, value in TABLES.items()]
+    return [{"id": key, "label": value["label"], "fields": value["fields"],
+             "visible_columns": visible_columns(key, value["fields"])}
+            for key, value in TABLES.items()]
 
 
 @router.get("/tables/{table}/rows")
@@ -101,6 +107,30 @@ def update_row(table: str, row_id: int, payload: RowUpdate) -> dict:
     table_or_404(table)
     try:
         return store.update(table, row_id, payload.revision, payload.data)
+    except (DatabaseUnavailable, RowConflict) as error:
+        raise db_error(error) from error
+
+
+@router.put("/tables/{table}/rows")
+def update_rows(table: str, payload: BatchUpdate) -> dict:
+    table_or_404(table)
+    updates = []
+    ids = set()
+    for item in payload.rows:
+        try:
+            row_id = item["id"]
+            revision = item["revision"]
+            data = item["data"]
+        except KeyError as error:
+            raise HTTPException(422, "Batch rows require id, revision, and data") from error
+        if (not isinstance(row_id, int) or isinstance(row_id, bool) or row_id < 1
+                or not isinstance(revision, int) or isinstance(revision, bool) or revision < 1
+                or not isinstance(data, dict) or row_id in ids):
+            raise HTTPException(422, "Invalid or duplicate batch row")
+        ids.add(row_id)
+        updates.append({"id": row_id, "revision": revision, "data": data})
+    try:
+        return {"rows": store.update_many(table, updates)}
     except (DatabaseUnavailable, RowConflict) as error:
         raise db_error(error) from error
 

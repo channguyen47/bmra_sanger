@@ -12,6 +12,14 @@ SPEC.loader.exec_module(configure)
 
 
 class FrontendBuilderTests(unittest.TestCase):
+    def test_inventory_vendor_module_is_published(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "output"
+            configure.build(output)
+            module = output / "apps/inventory/vendor/tabulator/tabulator_esm.min.js"
+            self.assertTrue(module.is_file())
+            self.assertIn("tabulator_esm.min.js", (output / "apps/inventory/src/app.js").read_text())
+
     def test_two_app_manifest_and_files(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -20,7 +28,7 @@ class FrontendBuilderTests(unittest.TestCase):
             config.write_text((ROOT / "configs/framework.yaml").read_text().replace("inventory", "sequence"))
             (root / "configs/apps/sanger.yaml").write_text((ROOT / "configs/apps/sanger.yaml").read_text())
             sequence_config = (ROOT / "configs/apps/inventory.yaml").read_text().replace("inventory", "sequence").replace("Inventory", "Sequence")
-            (root / "configs/apps/sequence.yaml").write_text("\n".join(line for line in sequence_config.splitlines() if not line.startswith("postgres_")) + "\n")
+            (root / "configs/apps/sequence.yaml").write_text("\n".join(line for line in sequence_config.splitlines() if not line.startswith(("postgres_", "visible_columns_"))) + "\n")
             for path in ("apps/hub/frontend", "packages/bmra_ui/frontend/assets"):
                 target = root / path
                 target.mkdir(parents=True)

@@ -1,4 +1,5 @@
 import { apiRequest, showMessage } from '/shared/components.js';
+import { TabulatorFull as Tabulator } from '../vendor/tabulator/tabulator_esm.min.js';
 
 const base = '/api/inventory/v1';
 const root = document.getElementById('inventory-page');
@@ -7,104 +8,126 @@ const grid = root.querySelector('#inventory-grid');
 const message = root.querySelector('#inventory-message');
 const search = root.querySelector('#inventory-search');
 const size = 100;
-let tables = [];
-let table = null;
-let offset = 0;
-let total = 0;
-let rows = [];
-let searchTimer;
+let tables = [], table = null, editor = null, rows = [];
+let offset = 0, total = 0, searchTimer, saveTimer, generation = 0;
+let saving = Promise.resolve();
+const originals = new Map();
 
 function notice(value, error = false) { showMessage(message, value, error); }
-function cellValue(value) { return value == null ? '' : typeof value === 'object' ? JSON.stringify(value) : String(value); }
-function parseValue(text, original) {
-  if (typeof original === 'number' && text.trim() !== '' && Number.isFinite(Number(text))) return Number(text);
-  if (typeof original === 'boolean' && ['true', 'false'].includes(text.toLowerCase())) return text.toLowerCase() === 'true';
-  return text;
+function changedRows() {
+  if (!editor || !table) return [];
+  return editor.getData().flatMap(row => {
+    const original = originals.get(row.id);
+    if (!original) return [];
+    const data = { ...original.data };
+    for (const field of table.visible_columns) {
+      if (row[field] !== original.data[field]) data[field] = row[field];
+    }
+    return JSON.stringify(data) === JSON.stringify(original.data) ? [] : [{ id: row.id, revision: original.revision, data }];
+  });
 }
-
+function saveChanges() {
+  clearTimeout(saveTimer);
+  saving = saving.catch(() => {}).then(async () => {
+    const changes = changedRows();
+    if (!changes.length) return;
+    try {
+      const result = await apiRequest(base, `/tables/${table.id}/rows`, {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rows: changes }),
+      });
+      for (const row of result.rows) originals.set(row.id, { revision: row.revision, data: row.data });
+      notice(`Saved ${result.rows.length} row${result.rows.length === 1 ? '' : 's'}.`);
+    } catch (error) { notice(`Changes could not be saved: ${error.message}`, true); throw error; }
+  });
+  return saving;
+}
+function scheduleSave() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => { saveChanges().catch(() => {}); }, 50);
+}
 function renderMenu() {
   menu.replaceChildren();
   for (const item of tables) {
     const button = document.createElement('button');
     button.type = 'button'; button.textContent = item.label;
     button.classList.toggle('active', table?.id === item.id);
-    button.addEventListener('click', () => selectTable(item));
+    button.addEventListener('click', () => { selectTable(item).catch(() => {}); });
     menu.append(button);
   }
 }
-
 function renderGrid() {
-  grid.replaceChildren();
-  const fields = [...new Set([...(table?.fields || []), ...rows.flatMap(row => Object.keys(row.data))])];
-  const tableElement = document.createElement('table');
-  const head = document.createElement('thead');
-  const header = document.createElement('tr');
-  for (const label of ['Row', ...fields, 'Save']) {
-    const th = document.createElement('th'); th.textContent = label; header.append(th);
-  }
-  head.append(header); tableElement.append(head);
-  const body = document.createElement('tbody');
-  for (const row of rows) {
-    const tr = document.createElement('tr');
-    const idCell = document.createElement('td'); idCell.textContent = row.source_row ? `${row.source_row} · #${row.id}` : `#${row.id}`; tr.append(idCell);
-    const edited = structuredClone(row.data);
-    for (const field of fields) {
-      const td = document.createElement('td');
-      const input = document.createElement('input');
-      input.setAttribute('aria-label', `${field}, row ${row.id}`);
-      input.value = cellValue(row.data[field]);
-      input.addEventListener('input', () => { edited[field] = parseValue(input.value, row.data[field]); input.classList.add('modified'); });
-      td.append(input); tr.append(td);
-    }
-    const action = document.createElement('td'); action.className = 'row-actions';
-    const save = document.createElement('button'); save.type = 'button'; save.textContent = 'Save';
-    save.addEventListener('click', async () => {
-      save.disabled = true;
-      try {
-        await apiRequest(base, `/tables/${table.id}/rows/${row.id}`, {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({revision: row.revision, data: edited})});
-        notice(`Saved row #${row.id}`); await loadRows();
-      } catch (error) { notice(error.message, true); save.disabled = false; }
+  editor?.destroy(); editor = null; grid.replaceChildren();
+  if (table && rows.length) {
+    editor = new Tabulator(grid, {
+      data: rows.map(row => ({ ...row.data, id: row.id })),
+      index: 'id',
+      columns: table.visible_columns.map(field => ({ title: field, field, editor: 'input', headerSort: false, minWidth: 145 })),
+      height: '65vh', layout: 'fitDataStretch',
+      rowHeader: { frozen: true, width: 58, headerSort: false, formatter: cell => offset + cell.getRow().getPosition() },
+      selectableRange: 1, selectableRangeRows: true, selectableRangeColumns: true,
+      clipboard: true, clipboardCopyRowRange: 'range', clipboardPasteParser: 'range', clipboardPasteAction: 'range',
+      clipboardCopyConfig: { rowHeaders: false, columnHeaders: false }, clipboardCopyStyled: false,
+      editTriggerEvent: 'dblclick',
     });
-    action.append(save); tr.append(action); body.append(tr);
-  }
-  tableElement.append(body); grid.append(tableElement);
-  if (!rows.length) grid.textContent = table ? 'No rows match this table and search.' : 'Select a table.';
+    editor.on('cellEdited', scheduleSave);
+    editor.on('clipboardPasted', scheduleSave);
+    editor.on('rangeEdited', scheduleSave);
+  } else grid.textContent = table ? 'No rows match this table and search.' : 'Select a table.';
   root.querySelector('#inventory-count').textContent = `${total} rows`;
   root.querySelector('#inventory-page-label').textContent = total ? `${offset + 1}–${Math.min(offset + rows.length, total)} of ${total}` : '0 rows';
   root.querySelector('#inventory-prev').disabled = offset === 0;
   root.querySelector('#inventory-next').disabled = offset + size >= total;
 }
-
 async function loadRows() {
   if (!table) return;
-  const selected = table.id;
+  await saveChanges();
+  const selected = table.id, request = ++generation;
   try {
-    const result = await apiRequest(base, `/tables/${selected}/rows?${new URLSearchParams({q: search.value, limit: size, offset})}`);
-    if (table.id !== selected) return;
-    rows = result.rows; total = result.total; renderGrid(); notice('');
-  } catch (error) { rows = []; total = 0; renderGrid(); notice(error.message, true); }
+    const result = await apiRequest(base, `/tables/${selected}/rows?${new URLSearchParams({ q: search.value, limit: size, offset })}`);
+    if (request !== generation || table.id !== selected) return;
+    rows = result.rows; total = result.total; originals.clear();
+    for (const row of rows) originals.set(row.id, { revision: row.revision, data: row.data });
+    renderGrid(); notice('');
+  } catch (error) { notice(error.message, true); }
 }
-
-function selectTable(item) { table = item; offset = 0; search.value = ''; root.querySelector('#inventory-title').textContent = item.label; renderMenu(); loadRows(); }
-
-search.addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => { offset = 0; loadRows(); }, 250); });
-root.querySelector('#inventory-prev').addEventListener('click', () => { offset = Math.max(0, offset - size); loadRows(); });
-root.querySelector('#inventory-next').addEventListener('click', () => { offset += size; loadRows(); });
+async function selectTable(item) {
+  await saveChanges();
+  table = item; offset = 0; search.value = '';
+  root.querySelector('#inventory-title').textContent = item.label;
+  renderMenu(); await loadRows();
+}
+search.addEventListener('input', () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(async () => { try { await saveChanges(); offset = 0; await loadRows(); } catch {} }, 250);
+});
+root.querySelector('#inventory-prev').addEventListener('click', async () => {
+  try { await saveChanges(); offset = Math.max(0, offset - size); await loadRows(); } catch {}
+});
+root.querySelector('#inventory-next').addEventListener('click', async () => {
+  try { await saveChanges(); offset += size; await loadRows(); } catch {}
+});
 root.querySelector('#inventory-add').addEventListener('click', async () => {
   if (!table) return;
   try {
-    const created = await apiRequest(base, `/tables/${table.id}/rows`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({data: Object.fromEntries(table.fields.map(field => [field, '']))})});
+    await saveChanges();
+    const created = await apiRequest(base, `/tables/${table.id}/rows`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ data: Object.fromEntries(table.fields.map(field => [field, ''])) }),
+    });
     offset = Math.floor(total / size) * size;
-    await loadRows(); notice(`Added row #${created.id}. Edit its cells and save.`);
+    await loadRows(); notice(`Added row ${created.id}.`);
   } catch (error) { notice(error.message, true); }
 });
-root.querySelector('#inventory-export').addEventListener('click', () => {
+root.querySelector('#inventory-export').addEventListener('click', async () => {
   if (!table) return;
-  location.href = `${base}/tables/${table.id}/export?${new URLSearchParams({format: 'csv', q: search.value})}`;
+  try {
+    await saveChanges();
+    location.href = `${base}/tables/${table.id}/export?${new URLSearchParams({ format: 'csv', q: search.value })}`;
+  } catch {}
 });
-
 export async function activate() {
   if (tables.length) return;
-  try { tables = await apiRequest(base, '/tables'); renderMenu(); selectTable(tables[0]); }
+  try { tables = await apiRequest(base, '/tables'); renderMenu(); await selectTable(tables[0]); }
   catch (error) { notice(error.message, true); }
 }

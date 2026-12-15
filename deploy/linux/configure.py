@@ -18,6 +18,8 @@ BASE_KEYS = {
 APP_KEYS = {"id", "name", "description", "host", "port", "service_name", "release_root"}
 SANGER_KEYS = {"projects_dir", "deploy_projects_dir", "allowed_cidrs", "cors_origins", "max_body_size"}
 INVENTORY_KEYS = {"postgres_host", "postgres_port", "postgres_user", "postgres_database"}
+INVENTORY_COLUMN_KEYS = {"visible_columns_canonical_items", "visible_columns_consumables",
+                         "visible_columns_kits", "visible_columns_equipment"}
 INTRANET_NETWORKS = tuple(ipaddress.ip_network(value) for value in (
     "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10",
 ))
@@ -92,7 +94,7 @@ def suite_values(path=None):
     for id in ids:
         app_path = Path(path).parent / "apps" / f"{id}.yaml"
         values = flat(app_path)
-        allowed_app = APP_KEYS | (SANGER_KEYS if id == "sanger" else set()) | (INVENTORY_KEYS if id == "inventory" else set())
+        allowed_app = APP_KEYS | (SANGER_KEYS if id == "sanger" else set()) | ((INVENTORY_KEYS | INVENTORY_COLUMN_KEYS) if id == "inventory" else set())
         unknown_app = set(values) - allowed_app
         if unknown_app:
             raise ValueError(f"Unknown {id} fields: {sorted(unknown_app)}")
@@ -134,13 +136,22 @@ def suite_values(path=None):
             if not re.fullmatch(r"[1-9][0-9]*[kKmM]", values.get("max_body_size", "")):
                 raise ValueError("Invalid sanger_max_body_size")
         if id == "inventory":
-            missing_inventory = INVENTORY_KEYS - values.keys()
+            missing_inventory = (INVENTORY_KEYS | INVENTORY_COLUMN_KEYS) - values.keys()
             if missing_inventory:
                 raise ValueError(f"Missing inventory fields: {sorted(missing_inventory)}")
             ipaddress.ip_address(values["postgres_host"])
             values["postgres_port"] = port(values["postgres_port"], "postgres_port")
             for key in ("postgres_user", "postgres_database"):
                 if not re.fullmatch(r"[a-z_][a-z0-9_]*", values[key]):
+                    raise ValueError(f"Invalid {key}")
+            for key in INVENTORY_COLUMN_KEYS:
+                try:
+                    columns = json.loads(values[key])
+                except json.JSONDecodeError as error:
+                    raise ValueError(f"Invalid {key}") from error
+                if (not isinstance(columns, list) or not columns
+                        or any(not isinstance(column, str) or not re.fullmatch(r"[a-z][a-z0-9_]*", column) for column in columns)
+                        or len(columns) != len(set(columns))):
                     raise ValueError(f"Invalid {key}")
         apps[id] = values
     if (gateway_host, gateway_port) in sockets:
