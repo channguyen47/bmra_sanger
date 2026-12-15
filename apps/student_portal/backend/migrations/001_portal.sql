@@ -1,5 +1,5 @@
--- Run as bmra_student_portal_admin. This role owns only student_portal.
-CREATE SCHEMA IF NOT EXISTS student_portal AUTHORIZATION bmra_student_portal_admin;
+-- Run as bmra_student_portal_admin. 000_roles.sql already created and assigned
+-- this schema. Recreating it here would require CREATE on the whole database.
 REVOKE ALL ON SCHEMA student_portal FROM PUBLIC;
 CREATE TABLE IF NOT EXISTS student_portal.projects (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

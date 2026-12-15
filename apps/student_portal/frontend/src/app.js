@@ -14,7 +14,17 @@ async function refresh() {
   projects = list.items; people = persons;
   el('projects').replaceChildren(new Option('Select project', ''), ...projects.map(p => new Option(p.title, p.id)));
   el('member-form').elements.person_id.replaceChildren(new Option('Select person', ''), ...people.map(p => new Option(p.name, p.id)));
-  if (current) { el('projects').value = current.id; await select(current.id); }
+  el('new').disabled = false;
+  el('empty').hidden = projects.length > 0;
+  if (current && !projects.some(p => p.id === current.id)) current = null;
+  if (projects.length) {
+    const selected = current?.id || projects[0].id;
+    el('projects').value = selected;
+    await select(selected);
+  } else {
+    el('project-form').hidden = true;
+    el('extras').hidden = true;
+  }
 }
 function row(parent, label, actions) {
   const line = document.createElement('div'); line.className = 'portal-row';
@@ -36,12 +46,12 @@ async function select(id) {
 async function mutate(path, options) { try { await api(path, options); await refresh(); message('Saved.'); } catch (error) { message(error.message); } }
 async function preview(id) { try { const response = await fetch(`${base}/admin/assets/${id}/file`, {headers:{Authorization:`Bearer ${token}`}}); if (!response.ok) throw new Error(`HTTP ${response.status}`); const url = URL.createObjectURL(await response.blob()); window.open(url, '_blank', 'noopener'); setTimeout(() => URL.revokeObjectURL(url), 60000); } catch (error) { message(error.message); } }
 function values(form) { return Object.fromEntries(new FormData(form)); }
-el('connect').onclick = async () => { token = el('token').value.trim(); try { await refresh(); message('Connected.'); } catch (error) { message(error.message); } };
+el('connect').onclick = async () => { token = el('token').value.trim(); try { await refresh(); message(projects.length ? `Connected. ${projects.length} project${projects.length === 1 ? '' : 's'} loaded.` : 'Connected. No projects yet; create one or import the six examples.'); } catch (error) { el('new').disabled = true; message(error.message); } };
 el('projects').onchange = event => { if (event.target.value) select(event.target.value).catch(e => message(e.message)); };
 el('new').onclick = () => { current = null; el('project-form').reset(); el('project-form').hidden = false; el('extras').hidden = true; };
 el('project-form').onsubmit = async event => { event.preventDefault(); const body = values(event.target); for (const key of ['start_date','end_date']) if (!body[key]) body[key] = null; try { const result = await api(current ? `/admin/projects/${current.id}` : '/admin/projects', json(current ? 'PATCH' : 'POST', body)); current = result; await refresh(); message('Project saved.'); } catch (error) { message(error.message); } };
 el('publish').onclick = () => current && mutate(`/admin/projects/${current.id}/publication`, json('PUT', {published:current.publication_status !== 'published'}));
-el('delete').onclick = async () => { if (!current || !confirm(`Delete ${current.title} and its files?`)) return; await mutate(`/admin/projects/${current.id}`, {method:'DELETE'}); current = null; el('project-form').hidden = true; el('extras').hidden = true; await refresh(); };
+el('delete').onclick = async () => { if (!current || !confirm(`Delete ${current.title} and its files?`)) return; try { await api(`/admin/projects/${current.id}`, {method:'DELETE'}); current = null; await refresh(); message('Project deleted.'); } catch (error) { message(error.message); } };
 for (const [name, path, body] of [['person','/admin/people', f => values(f)], ['member',() => `/admin/projects/${current.id}/members`,f => ({...values(f),person_id:Number(f.elements.person_id.value)})], ['section',() => `/admin/projects/${current.id}/sections`,f => values(f)], ['link',() => `/admin/projects/${current.id}/links`,f => values(f)]]) {
   el(`${name}-form`).onsubmit = async event => { event.preventDefault(); if (name !== 'person' && !current) return; const target = typeof path === 'function' ? path() : path; await mutate(target, json('POST', body(event.target))); event.target.reset(); };
 }

@@ -4,9 +4,11 @@
   <div class="portal-panel">
     <label>Administrator token <input id="portal-token" type="password" autocomplete="off" placeholder="Paste service token"></label>
     <button id="portal-connect" type="button">Connect</button>
-    <button id="portal-new" type="button">New project</button>
+    <button id="portal-new" type="button" disabled>New project</button>
     <label>Project <select id="portal-projects"></select></label>
   </div>
+  <p id="portal-empty" class="portal-empty" hidden>No projects have been added yet. Select <strong>New project</strong> to enter one, or run the documented seed import on the server to load the six synthetic examples.</p>
+  <p class="portal-hint">Choose a project to edit it. Save its metadata first, then add people, sections and files. Publish the project and each file you want visitors to see.</p>
   <form id="portal-project-form" class="portal-panel" hidden>
     <h2>Project metadata</h2>
     <label>Title <input name="title" required maxlength="250"></label>
