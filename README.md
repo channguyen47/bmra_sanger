@@ -1,6 +1,6 @@
 # BMRA Research & Genomics Tools Suite
 
-A modular monorepo for independent BMRA research applications. Sanger and Inventory have implemented APIs. The shared browser Hub provides the Overview and loads app-owned frontend modules. Other internal applications are documented placeholders. The public student portal is a separate deployment and is not in this repository.
+A modular monorepo for independent BMRA research applications. Sanger, Inventory, and the Student Project Portal have implemented APIs. The shared browser Hub provides the Overview and loads app-owned frontend modules. Other internal applications are documented placeholders. The portal's public demo and ingress deploy separately from the internal Hub.
 
 The current Sanger API and native HTML/CSS/JavaScript frontend support ApE/GenBank, FASTA, AB1/ABI and `.seq` imports; sequence and annotation display; AB1 chromatograms; same-length substitutions; project storage; and one-read reference alignment with forward/reverse-complement choice and terminal overhangs. These remain research tools, not clinical diagnostic software.
 
@@ -11,6 +11,7 @@ apps/
   sanger/backend/       FastAPI service and filesystem repository
   sanger/frontend/      Sanger-owned browser module
   inventory/            Inventory API and browser module
+  student_portal/       Project API, Hub curator module, public demo
   hub/frontend/         Shared shell and Overview
   sequence, ngs, protocol, budget, catalog/  Planned apps
 packages/
@@ -56,11 +57,12 @@ The Hub and app modules use same-origin `/api/<app>/v1` paths. Shared frontend c
 ## Shared PostgreSQL workspace
 
 Apps that need relational storage use one PostgreSQL database, `bmra_ws`, with
-one schema per app (`inventory` is the first). The shared login role is
-`bmra_ws`, which must already exist. An app owns its schema and tables; other
+one schema per app (`inventory` and `student_portal` are implemented). Inventory uses the
+`bmra_ws` login; the portal has separate editor and public-read roles. An app owns its schema and tables; other
 apps obtain its data through its API rather than querying those tables.
-Sanger currently keeps its existing filesystem storage.
-These connection identifiers are set in `configs/apps/inventory.yaml`.
+Sanger currently keeps its existing filesystem storage. Portal files also live on
+the filesystem, with metadata in PostgreSQL. See [portal setup](apps/student_portal/README.md).
+Connection identifiers are set in each app's config file.
 
 If the database has not yet been created, run this once in the main shell on
 the PostgreSQL host:
@@ -101,7 +103,7 @@ The Python import path changed from `sanger_query` to `bmra_sanger` or `bmra_bio
 
 ## Configuration and storage
 
-`configs/framework.yaml` contains only Hub and gateway settings. App-specific non-secret settings live in `configs/apps/sanger.yaml` and `configs/apps/inventory.yaml`. Sanger and Inventory have separate backend releases and deployment guides in their app directories. Keep database passwords outside Git; Inventory uses a service-owned PostgreSQL password file.
+`configs/framework.yaml` contains only Hub and gateway settings. App-specific non-secret settings live in `configs/apps/<id>.yaml`. Sanger, Inventory, and Student Portal have separate backend releases and deployment guides in their app directories. Keep database passwords and the portal admin token outside Git; database-backed services use service-owned PostgreSQL password files.
 
 The filesystem repository keeps the existing `source.<extension>` and `records.json` format. A same-stem AB1 and sequence file imported into the same project are stored in one entry, regardless of import order; the second source is named `trace.ab1` or `companion.<extension>`. Both files remain available as records. Pairing uses an exact unique match or a unique contiguous substring of the AB1 base calls, including reverse-complement matches. For older entries without original-filename metadata, an AB1 can attach when the entry folder name matches its stem and the immutable source sequence verifies against its base calls. A mismatch leaves the AB1 visible but disables the trace overlay for that sequence record. Import the companion file into the same project using its original filename stem. Edits do not modify source files. Stable UUIDs, source checksums, SQLite metadata, immutable revision history and optimistic concurrency are planned work; no database migration has occurred.
 
@@ -114,13 +116,15 @@ bash apps/sanger/deploy/linux/setup.sh --dry-run
 sudo bash apps/sanger/deploy/linux/setup.sh
 bash apps/inventory/deploy/linux/setup.sh --dry-run
 sudo bash apps/inventory/deploy/linux/setup.sh
+bash apps/student_portal/deploy/linux/setup.sh --dry-run
+sudo bash apps/student_portal/deploy/linux/setup.sh
 sudo bash deploy/linux/publish-frontend.sh
 sudo bash deploy/linux/install-gateway.sh
 ```
 
 The Sanger installer builds an isolated API release under `/opt/bmra/apps/sanger/`, creates a dedicated service account, and enables `bmra-sanger.service` at boot. It binds `127.0.0.1:18102`, copies legacy `data/projects/` to `/srv/bmra/data/sanger/projects/` only when the target is empty, verifies checksums, and leaves the source unchanged. Use `--skip-legacy-data` to start with empty storage. See the [Linux deployment guide](deploy/linux/README.md) for gateway cutover and recovery.
 
-Publish the Hub and enabled app modules with `sudo bash deploy/linux/publish-frontend.sh`. Generate the Nginx server block with `python3 deploy/linux/configure.py render-nginx`; `deploy/linux/install-gateway.sh` installs it after the Sanger service moves to loopback. It serves the static Hub and proxies the Sanger and Inventory API routes. The gateway currently permits only `10.10.20.0/24`; the central config can later add HTTPS and one shared password without changing app code. The publisher and gateway installer require every enabled API to pass readiness first.
+Complete each app's database setup before running its installer. Publish the Hub and enabled app modules with `sudo bash deploy/linux/publish-frontend.sh`. Generate the Nginx server block with `python3 deploy/linux/configure.py render-nginx`; `deploy/linux/install-gateway.sh` installs it after the API services move to loopback. It serves the static Hub and proxies Sanger, Inventory, and Student Portal API routes. The gateway currently permits only `10.10.20.0/24`; the central config can later add HTTPS and one shared password without changing app code. The publisher and gateway installer require every enabled API to pass readiness first. The portal's public demo uses a separate ingress described in its README.
 
 The current Sanger backend retains a client-IP allowlist but has **no user authentication or project authorization**. Do not use it as a multiuser restricted-data service until verified identity, project permissions, HTTPS, audit, backups and restore testing are in place. Existing `data/raw/` files are tracked in Git; review their classification and repository access before wider distribution. Adding `data/raw/` to `.gitignore` prevents new files from being added accidentally but does not remove tracked files or Git history.
 

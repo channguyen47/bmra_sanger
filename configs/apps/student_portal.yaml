@@ -1,0 +1,16 @@
+id: student_portal
+name: Student project portal
+description: Curate student projects for public exhibition.
+host: 127.0.0.1
+port: 8104
+service_name: bmra-student-portal
+release_root: /opt/bmra/apps/student_portal/releases
+postgres_host: 127.0.0.1
+postgres_port: 5432
+postgres_database: bmra_ws
+postgres_admin_user: bmra_student_portal_admin
+postgres_public_user: bmra_student_portal_public
+asset_dir: /srv/bmra/data/student_portal/assets
+admin_token_file: /etc/bmra/student_portal/admin_token
+cors_origins: ""
+max_body_size: 12m

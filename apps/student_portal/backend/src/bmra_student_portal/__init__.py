@@ -1,0 +1,1 @@
+"""BMRA student portal service."""

@@ -20,6 +20,8 @@ SANGER_KEYS = {"projects_dir", "deploy_projects_dir", "allowed_cidrs", "cors_ori
 INVENTORY_KEYS = {"postgres_host", "postgres_port", "postgres_user", "postgres_database", "frontend_max_cell_length"}
 INVENTORY_COLUMN_KEYS = {"visible_columns_canonical_items", "visible_columns_consumables",
                          "visible_columns_kits", "visible_columns_equipment"}
+PORTAL_KEYS = {"postgres_host", "postgres_port", "postgres_database", "postgres_admin_user",
+               "postgres_public_user", "asset_dir", "admin_token_file", "cors_origins", "max_body_size"}
 INTRANET_NETWORKS = tuple(ipaddress.ip_network(value) for value in (
     "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10",
 ))
@@ -94,7 +96,7 @@ def suite_values(path=None):
     for id in ids:
         app_path = Path(path).parent / "apps" / f"{id}.yaml"
         values = flat(app_path)
-        allowed_app = APP_KEYS | (SANGER_KEYS if id == "sanger" else set()) | ((INVENTORY_KEYS | INVENTORY_COLUMN_KEYS) if id == "inventory" else set())
+        allowed_app = APP_KEYS | (SANGER_KEYS if id == "sanger" else set()) | ((INVENTORY_KEYS | INVENTORY_COLUMN_KEYS) if id == "inventory" else set()) | (PORTAL_KEYS if id == "student_portal" else set())
         unknown_app = set(values) - allowed_app
         if unknown_app:
             raise ValueError(f"Unknown {id} fields: {sorted(unknown_app)}")
@@ -155,6 +157,23 @@ def suite_values(path=None):
                         or any(not isinstance(column, str) or not re.fullmatch(r"[a-z][a-z0-9_]*", column) for column in columns)
                         or len(columns) != len(set(columns))):
                     raise ValueError(f"Invalid {key}")
+        if id == "student_portal":
+            missing_portal = PORTAL_KEYS - values.keys()
+            if missing_portal:
+                raise ValueError(f"Missing student_portal fields: {sorted(missing_portal)}")
+            ipaddress.ip_address(values["postgres_host"])
+            values["postgres_port"] = port(values["postgres_port"], "postgres_port")
+            for key in ("postgres_database", "postgres_admin_user", "postgres_public_user"):
+                if not re.fullmatch(r"[a-z_][a-z0-9_]*", values[key]):
+                    raise ValueError(f"Invalid {key}")
+            if values["postgres_admin_user"] == values["postgres_public_user"]:
+                raise ValueError("Portal database roles must differ")
+            for key in ("asset_dir", "admin_token_file"):
+                absolute(values[key])
+            if not values["asset_dir"].startswith("/srv/bmra/data/student_portal/"):
+                raise ValueError("Portal assets must be app owned")
+            if not re.fullmatch(r"[1-9][0-9]*[kKmM]", values["max_body_size"]):
+                raise ValueError("Invalid portal max_body_size")
         apps[id] = values
     if (gateway_host, gateway_port) in sockets:
         raise ValueError("Gateway and backend cannot use the same listener")
@@ -243,7 +262,7 @@ def render_nginx(suite, apps, frontend_current):
         prefix = app["api_prefix"]
         lines.extend([
             f"    location ^~ {prefix}/ {{",
-            *([f"        client_max_body_size {app['max_body_size']};"] if id == "sanger" else []),
+            *([f"        client_max_body_size {app['max_body_size']};"] if id in ("sanger", "student_portal") else []),
             f"        proxy_pass http://{app['host']}:{app['port']};",
             "        proxy_set_header Host $host;",
             "        proxy_set_header X-Forwarded-Proto $scheme;",

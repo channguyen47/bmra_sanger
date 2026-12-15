@@ -16,7 +16,7 @@ SPEC.loader.exec_module(configure)
 
 def copy_configs(root: Path):
     (root / "configs/apps").mkdir(parents=True)
-    for name in ("framework.yaml", "apps/sanger.yaml", "apps/inventory.yaml"):
+    for name in ("framework.yaml", "apps/sanger.yaml", "apps/inventory.yaml", "apps/student_portal.yaml"):
         (root / "configs" / name).write_text((ROOT / "configs" / name).read_text())
     return root / "configs/framework.yaml"
 

@@ -1,6 +1,6 @@
 # Hub and gateway settings. App settings live in configs/apps/<id>.yaml.
 site_title: BMRA Workspace
-modules: sanger,inventory
+modules: sanger,inventory,student_portal
 gateway_host: 10.10.20.11
 gateway_port: 8102
 gateway_allowed_cidrs: 10.10.20.0/24

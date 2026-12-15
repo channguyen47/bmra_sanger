@@ -1,0 +1,13 @@
+[build-system]
+requires = ["hatchling>=1.25,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "bmra-student-portal"
+version = "0.1.0"
+description = "BMRA student research project portal API"
+requires-python = ">=3.11"
+dependencies = ["bmra-core>=0.1,<1", "fastapi>=0.115,<1", "uvicorn>=0.30,<1", "psycopg[binary]>=3.2,<4", "python-multipart>=0.0.20,<1"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/bmra_student_portal"]

@@ -25,7 +25,7 @@ class FrontendBuilderTests(unittest.TestCase):
             root = Path(directory)
             (root / "configs/apps").mkdir(parents=True)
             config = root / "configs/framework.yaml"
-            config.write_text((ROOT / "configs/framework.yaml").read_text().replace("inventory", "sequence"))
+            config.write_text((ROOT / "configs/framework.yaml").read_text().replace("modules: sanger,inventory,student_portal", "modules: sanger,sequence"))
             (root / "configs/apps/sanger.yaml").write_text((ROOT / "configs/apps/sanger.yaml").read_text())
             sequence_config = (ROOT / "configs/apps/inventory.yaml").read_text().replace("inventory", "sequence").replace("Inventory", "Sequence")
             (root / "configs/apps/sequence.yaml").write_text("\n".join(line for line in sequence_config.splitlines() if not line.startswith(("postgres_", "visible_columns_", "frontend_max_cell_length"))) + "\n")

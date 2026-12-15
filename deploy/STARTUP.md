@@ -59,9 +59,9 @@ On a first install, the installer copies `data/projects/` to service storage
 only when the destination is empty. Use `--skip-legacy-data` on the install
 command only when empty storage is intended.
 
-## 4. Install Inventory
+## 4. Install Inventory and Student Portal
 
-Follow [the Inventory deployment guide](../apps/inventory/deploy/README.md) to prepare PostgreSQL, import the seeds, and install the API. The Hub publisher requires every enabled app to pass readiness.
+Follow the [Inventory deployment guide](../apps/inventory/deploy/README.md) and [Student Portal setup](../apps/student_portal/README.md) to prepare PostgreSQL, apply migrations, create private credentials, and install both APIs. The Hub publisher requires every enabled app to pass readiness.
 
 ## 5. Publish the Hub and activate the gateway
 

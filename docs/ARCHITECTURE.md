@@ -1,10 +1,14 @@
 # BMRA Research & Genomics Tools Suite — implemented architecture
 
-**Status:** Phase 0 refactor with gateway configuration updated 2026-12-14. This document describes code present in the repository. The fuller [proposed blueprint](../BMRA_ARCHITECTURE.md) and [stack illustration](BMRA_BACKEND_STACK.png) remain design inputs; their future services and storage components are not yet deployed.
+**Status:** Phase 0 refactor with student portal MVP added 2026-12-15. This document describes code present in the repository. The fuller [proposed blueprint](../BMRA_ARCHITECTURE.md) and [stack illustration](BMRA_BACKEND_STACK.png) remain design inputs; their future services and storage components are not yet deployed.
 
 ## Scope and application boundaries
 
-The repository is a modular monorepo. `apps/sanger` and `apps/inventory` have functional APIs. The Hub frontend is implemented as a shared shell and module registry. `apps/sequence`, `apps/ngs`, `apps/protocol`, `apps/budget` and `apps/catalog` each have a short responsibility statement and no runtime. The public student portal belongs in a separately deployed project with reviewed publication assets only.
+The repository is a modular monorepo. `apps/sanger`, `apps/inventory`, and `apps/student_portal` have functional APIs. The Hub frontend is implemented as a shared shell and module registry. `apps/sequence`, `apps/ngs`, `apps/protocol`, `apps/budget` and `apps/catalog` each have a short responsibility statement and no runtime. The portal source is in this monorepo, while its public demo and ingress deploy separately from the internal Hub.
+
+The student portal owns the `student_portal` schema in `bmra_ws`, an asset directory, and its API. The editor role owns base tables. A separate public role has only `SELECT` on security-barrier views filtered by project and asset publication status. Its public API routes use that role; admin routes use the editor role and require a bearer token. The public ingress example routes only GET project and asset requests. The Hub provides a curator module but does not yet have per-user identity or an audit trail. See [portal API and deployment](../apps/student_portal/README.md).
+
+This differs from the original blueprint's separate public repository and publication database: the user requested one monorepo and one PostgreSQL database. Separate DB roles, schema privileges, filtered views, and a separate public ingress preserve the practical publication boundary. A future public deployment must verify PostgreSQL grants, HTTPS, gateway routing, backups, and the absence of confidential material before exposure.
 
 Sanger currently owns its imported files and editable records. It can import an annotated reference and reads because the pre-refactor UI supports both. A future Sequence Editor will own curated reference records; Sanger will import a copy with provenance instead of reading Sequence's database. No application may import another application's private Python modules or access its database directly.
 
@@ -29,7 +33,7 @@ packages/
   bmra_ui/        shared frontend assets and helpers
 ```
 
-Each implemented package has its own build metadata and tests. `bmra_bio` imports Biopython and Pydantic but neither FastAPI nor Sanger storage. `bmra_core` and `bmra_contracts` contain only code used or justified in this phase. There is no shared backend runtime service or JavaScript framework. Inventory uses an app-owned schema in the shared PostgreSQL database; Sanger retains filesystem storage. The Hub frontend uses shared static assets from `bmra_ui`.
+Each implemented package has its own build metadata and tests. `bmra_bio` imports Biopython and Pydantic but neither FastAPI nor Sanger storage. `bmra_core` and `bmra_contracts` contain only code used or justified in this phase. There is no shared backend runtime service or JavaScript framework. Inventory and Student Portal use separate app-owned schemas in the shared PostgreSQL database; Sanger retains filesystem storage. The Hub frontend uses shared static assets from `bmra_ui`.
 
 ```mermaid
 flowchart LR
