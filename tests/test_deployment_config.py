@@ -16,7 +16,8 @@ SPEC.loader.exec_module(configure)
 
 def copy_configs(root: Path):
     (root / "configs/apps").mkdir(parents=True)
-    for name in ("framework.yaml", "apps/sanger.yaml", "apps/inventory.yaml", "apps/student_portal.yaml"):
+    for name in ("framework.yaml", "apps/sanger.yaml", "apps/inventory.yaml",
+                 "apps/student_portal.yaml", "apps/primer_design.yaml"):
         (root / "configs" / name).write_text((ROOT / "configs" / name).read_text())
     return root / "configs/framework.yaml"
 
@@ -36,6 +37,8 @@ class DeploymentConfigTests(unittest.TestCase):
             self.assertIn("proxy_pass http://127.0.0.1:18123;", gateway)
             self.assertIn("proxy_pass http://127.0.0.1:8103;", gateway)
             self.assertIn("client_max_body_size 6m;", gateway)
+            self.assertIn("location ^~ /api/primer_design/v1/", gateway)
+            self.assertIn("proxy_pass http://127.0.0.1:18105;", gateway)
             with patch.dict(os.environ, {"BMRA_SANGER_CONFIG": str(sanger)}, clear=True):
                 self.assertEqual(load_settings().port, 18123)
             inventory = root / "configs/apps/inventory.yaml"

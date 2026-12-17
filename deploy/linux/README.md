@@ -4,7 +4,8 @@
 `configs/apps/<id>.yaml` defines each app's metadata, loopback listener, release paths, and app settings. Inventory and Student Portal keep non-secret PostgreSQL connection identities in their app files and passwords in private service-owned files outside Git. See the
 [Sanger](../../apps/sanger/deploy/README.md) and
 [Inventory](../../apps/inventory/deploy/README.md) deployment guides and the
-[Student Portal](../../apps/student_portal/README.md) setup.
+[Student Portal](../../apps/student_portal/README.md) setup and the
+[Primer Design](../../apps/primer_design/deploy/README.md) deployment guide.
 
 The Sanger installer requires Python 3.11+, pip, systemd, and its package
 dependencies. It builds an isolated release, copies its app config into
@@ -27,6 +28,7 @@ bash deploy/linux/install-gateway.sh --dry-run
 sudo bash apps/sanger/deploy/linux/setup.sh
 sudo bash apps/inventory/deploy/linux/setup.sh
 sudo bash apps/student_portal/deploy/linux/setup.sh
+sudo bash apps/primer_design/deploy/linux/setup.sh
 sudo bash deploy/linux/publish-frontend.sh
 sudo bash deploy/linux/install-gateway.sh
 ```
@@ -48,7 +50,7 @@ HTTP. Do not send restricted data or a shared password over this HTTP listener.
 
 Before the cutover, check the server's inbound firewall policy, every Nginx
 server block, and router/VPN port forwarding. Allow TCP 8102 only from the
-intended LAN/VPN subnet on the intended interface; keep 18102, 8103, 8104 and
+intended LAN/VPN subnet on the intended interface; keep 18102, 8103, 8104, 18105 and
 PostgreSQL 5432 local. Do not forward 8102 from the internet. On the deployed
 host, inspect listeners with `sudo ss -ltnp`, Nginx configuration with
 `sudo nginx -T`, and firewall rules with `sudo ufw status numbered` or
@@ -72,7 +74,7 @@ users for audit or project permissions.
 
 The generated gateway serves `/opt/bmra/frontend/current` at `/` and
 `/apps/<id>/`, preserves `/api/sanger/v1/` and
-`/api/inventory/v1/` and `/api/student_portal/v1/` when proxying them, and keeps all API listeners on
+`/api/inventory/v1/`, `/api/student_portal/v1/`, and `/api/primer_design/v1/` when proxying them, and keeps all API listeners on
 loopback. The Inventory installer sets `BMRA_INVENTORY_CONFIG` to its release copy and
 `PGPASSFILE` to `/etc/bmra/inventory/pgpass`.
 

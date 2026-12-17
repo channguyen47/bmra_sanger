@@ -22,6 +22,7 @@ INVENTORY_COLUMN_KEYS = {"visible_columns_canonical_items", "visible_columns_con
                          "visible_columns_kits", "visible_columns_equipment"}
 PORTAL_KEYS = {"postgres_host", "postgres_port", "postgres_database", "postgres_admin_user",
                "postgres_public_user", "asset_dir", "admin_token_file", "cors_origins", "max_body_size"}
+PRIMER_KEYS = {"reference_fasta", "genome_build", "max_template_bases", "max_body_size"}
 INTRANET_NETWORKS = tuple(ipaddress.ip_network(value) for value in (
     "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10",
 ))
@@ -96,7 +97,7 @@ def suite_values(path=None):
     for id in ids:
         app_path = Path(path).parent / "apps" / f"{id}.yaml"
         values = flat(app_path)
-        allowed_app = APP_KEYS | (SANGER_KEYS if id == "sanger" else set()) | ((INVENTORY_KEYS | INVENTORY_COLUMN_KEYS) if id == "inventory" else set()) | (PORTAL_KEYS if id == "student_portal" else set())
+        allowed_app = APP_KEYS | (SANGER_KEYS if id == "sanger" else set()) | ((INVENTORY_KEYS | INVENTORY_COLUMN_KEYS) if id == "inventory" else set()) | (PORTAL_KEYS if id == "student_portal" else set()) | (PRIMER_KEYS if id == "primer_design" else set())
         unknown_app = set(values) - allowed_app
         if unknown_app:
             raise ValueError(f"Unknown {id} fields: {sorted(unknown_app)}")
@@ -174,6 +175,17 @@ def suite_values(path=None):
                 raise ValueError("Portal assets must be app owned")
             if not re.fullmatch(r"[1-9][0-9]*[kKmM]", values["max_body_size"]):
                 raise ValueError("Invalid portal max_body_size")
+        if id == "primer_design":
+            missing_primer = PRIMER_KEYS - values.keys()
+            if missing_primer:
+                raise ValueError(f"Missing primer_design fields: {sorted(missing_primer)}")
+            absolute(values["reference_fasta"])
+            if not re.fullmatch(r"[A-Za-z0-9_.-]+", values["genome_build"]):
+                raise ValueError("Invalid primer_design genome_build")
+            if not re.fullmatch(r"[1-9][0-9]*", values["max_template_bases"]) or int(values["max_template_bases"]) > 100000:
+                raise ValueError("Invalid primer_design max_template_bases")
+            if not re.fullmatch(r"[1-9][0-9]*[kKmM]", values["max_body_size"]):
+                raise ValueError("Invalid primer_design max_body_size")
         apps[id] = values
     if (gateway_host, gateway_port) in sockets:
         raise ValueError("Gateway and backend cannot use the same listener")
@@ -262,7 +274,7 @@ def render_nginx(suite, apps, frontend_current):
         prefix = app["api_prefix"]
         lines.extend([
             f"    location ^~ {prefix}/ {{",
-            *([f"        client_max_body_size {app['max_body_size']};"] if id in ("sanger", "student_portal") else []),
+            *([f"        client_max_body_size {app['max_body_size']};"] if id in ("sanger", "student_portal", "primer_design") else []),
             f"        proxy_pass http://{app['host']}:{app['port']};",
             "        proxy_set_header Host $host;",
             "        proxy_set_header X-Forwarded-Proto $scheme;",

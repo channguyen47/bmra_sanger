@@ -1,0 +1,89 @@
+<section id="primer_design-page" class="page">
+  <div class="pd-heading">
+    <div>
+      <div class="pd-eyebrow">SEQUENCE TO ASSAY</div>
+      <h1>Primer Design</h1>
+      <p>Design, inspect, and export PCR primer pairs against your sequence or local GRCh38 reference.</p>
+    </div>
+    <span class="pd-offline">Local reference · Primer3</span>
+  </div>
+  <div id="pd-message" class="pd-message" role="status" aria-live="polite" hidden></div>
+  <div class="pd-workspace">
+    <form id="pd-form" class="pd-panel pd-form" autocomplete="off">
+      <div class="pd-panel-heading"><span class="pd-step">01</span><div><h2>Design request</h2><p>Choose a template and mark the region to work with.</p></div></div>
+      <label class="pd-field"><span>Design mode</span><select name="mode" id="pd-mode">
+        <option value="flanking">Flanking pair</option><option value="internal">Internal pair</option>
+        <option value="scan">Scan single primers</option><option value="anchored">Anchored pair</option>
+        <option value="allele-specific">Allele specific</option><option value="evaluate">Evaluate primers</option>
+      </select></label>
+      <label class="pd-field"><span>Template source</span><select name="source_type" id="pd-source">
+        <option value="genomic">Local GRCh38 interval</option><option value="sequence">Paste DNA sequence</option>
+        <option value="fasta">Paste or upload FASTA</option><option value="none">No template · Evaluate only</option>
+      </select></label>
+      <div class="pd-source-fields" data-source="genomic">
+        <div class="pd-grid-two"><label class="pd-field"><span>Chromosome</span><input name="chromosome" id="pd-chromosome" placeholder="chr20" value="chr20" required></label>
+        <label class="pd-field"><span>Strand</span><select name="strand"><option value="+">+ reference</option><option value="-">− reverse complement</option></select></label></div>
+        <div class="pd-grid-two"><label class="pd-field"><span>Genomic start</span><input name="genomic_start" type="number" min="1" placeholder="44427909" value="44427909" required></label>
+        <label class="pd-field"><span>Genomic end</span><input name="genomic_end" type="number" min="1" placeholder="44428909" value="44428909" required></label></div>
+        <p class="pd-help">One-based, inclusive coordinates. The sequence is fetched from the server’s indexed GRCh38 FASTA.</p>
+      </div>
+      <div class="pd-source-fields" data-source="sequence" hidden>
+        <label class="pd-field"><span>DNA sequence</span><textarea name="sequence" rows="5" placeholder="Paste A, C, G, T or N bases"></textarea></label>
+      </div>
+      <div class="pd-source-fields" data-source="fasta" hidden>
+        <label class="pd-field"><span>FASTA sequence</span><textarea name="fasta" id="pd-fasta-text" rows="5" placeholder=">sequence_id&#10;ACGT..."></textarea></label>
+        <label class="pd-file-label">Choose FASTA file<input id="pd-fasta-file" type="file" accept=".fa,.fasta,.fna,.txt,text/plain"></label>
+      </div>
+      <div class="pd-mode-fields" data-mode="flanking internal">
+        <div class="pd-grid-two"><label class="pd-field"><span>Target start</span><input name="target_start" type="number" min="1" value="500"></label>
+        <label class="pd-field"><span>Target end</span><input name="target_end" type="number" min="1" value="501"></label></div>
+        <p class="pd-help">Target positions are local to the selected template, starting at 1.</p>
+      </div>
+      <div class="pd-mode-fields" data-mode="allele-specific" hidden>
+        <div class="pd-grid-three"><label class="pd-field"><span>SNP position</span><input name="snp_position" type="number" min="1"></label>
+        <label class="pd-field"><span>REF</span><input name="ref" maxlength="1" placeholder="A"></label>
+        <label class="pd-field"><span>ALT</span><input name="alt" maxlength="1" placeholder="G"></label></div>
+        <p class="pd-help">Enter REF and ALT relative to the oriented template. Optional ARMS mismatches are evaluated separately.</p>
+      </div>
+      <div class="pd-mode-fields" data-mode="anchored" hidden>
+        <label class="pd-field"><span>Existing primer (5′→3′)</span><input name="anchor" placeholder="ACGT..." spellcheck="false"></label>
+        <label class="pd-field"><span>Anchor orientation</span><select name="anchor_orientation"><option value="forward">Forward</option><option value="reverse">Reverse</option></select></label>
+      </div>
+      <div class="pd-mode-fields" data-mode="evaluate" hidden>
+        <label class="pd-field"><span>Forward primer (5′→3′)</span><input name="evaluate_forward" placeholder="ACGT..." spellcheck="false"></label>
+        <label class="pd-field"><span>Reverse primer (5′→3′)</span><input name="evaluate_reverse" placeholder="TGCA..." spellcheck="false"></label>
+      </div>
+      <details class="pd-advanced"><summary>Design settings and variant track</summary>
+        <div class="pd-grid-three"><label class="pd-field"><span>Primer min bp</span><input name="min_length" type="number" min="10" max="60" value="18"></label>
+        <label class="pd-field"><span>Optimal bp</span><input name="opt_length" type="number" min="10" max="60" value="20"></label>
+        <label class="pd-field"><span>Maximum bp</span><input name="max_length" type="number" min="10" max="60" value="25"></label></div>
+        <div class="pd-grid-three"><label class="pd-field"><span>Minimum Tm °C</span><input name="min_tm" type="number" step="0.1" value="57"></label>
+        <label class="pd-field"><span>Optimal Tm °C</span><input name="opt_tm" type="number" step="0.1" value="60"></label>
+        <label class="pd-field"><span>Maximum Tm °C</span><input name="max_tm" type="number" step="0.1" value="63"></label></div>
+        <div class="pd-grid-three"><label class="pd-field"><span>Amplicon min bp</span><input name="product_min" type="number" min="1" value="80"></label>
+        <label class="pd-field"><span>Amplicon max bp</span><input name="product_max" type="number" min="1" value="500"></label>
+        <label class="pd-field"><span>Return pairs</span><input name="num_return" type="number" min="1" max="50" value="10"></label></div>
+        <label class="pd-field"><span>Variant track TSV</span><textarea name="variants_tsv" id="pd-variants-text" rows="4" placeholder="position&#9;label&#9;important&#10;44428409&#9;Target SNP&#9;1"></textarea></label>
+        <label class="pd-file-label">Choose variant TSV<input id="pd-variants-file" type="file" accept=".tsv,.txt,text/tab-separated-values"></label>
+        <label class="pd-field"><span>Variant positions</span><select name="variant_coordinates"><option value="auto">Automatic from source</option><option value="genomic">Genomic</option><option value="local">Local template</option></select></label>
+      </details>
+      <button class="pd-primary" id="pd-run" type="submit"><span>Design primers</span><span aria-hidden="true">→</span></button>
+    </form>
+    <div class="pd-results">
+      <section class="pd-panel pd-overview" aria-label="Design summary">
+        <div class="pd-panel-heading"><span class="pd-step">02</span><div><h2>Results</h2><p id="pd-run-caption">Run a design to see ranked candidates.</p></div></div>
+        <div class="pd-stats"><div><strong id="pd-pair-count">—</strong><span>Primer pairs</span></div><div><strong id="pd-primer-count">—</strong><span>Single primers</span></div><div><strong id="pd-product-range">—</strong><span>Product sizes</span></div></div>
+        <div class="pd-actions"><button id="pd-export-csv" type="button" disabled>↓ Export pairs CSV</button><button id="pd-export-svg" type="button" disabled>↓ Export graphic SVG</button></div>
+      </section>
+      <section class="pd-panel pd-table-panel" aria-label="Ranked primer candidates">
+        <div class="pd-section-title"><div><h2>Ranked pairs</h2><p>Forward and reverse sequences are both shown 5′→3′.</p></div><span id="pd-specificity" class="pd-status">Not screened genome-wide</span></div>
+        <div class="pd-table-wrap"><table class="pd-table"><thead id="pd-table-head"></thead><tbody id="pd-table-body"><tr><td class="pd-empty">Your primer pairs will appear here after a run.</td></tr></tbody></table></div>
+        <div id="pd-pair-detail" class="pd-pair-detail" hidden></div>
+      </section>
+      <section class="pd-panel pd-plot-panel" aria-label="Primer and variant tracks">
+        <div class="pd-section-title"><div><h2>Sequence map</h2><p>Variant density, target position, primer direction, and expected amplicons.</p></div><span class="pd-legend"><i class="pd-forward-dot"></i> Forward <i class="pd-reverse-dot"></i> Reverse</span></div>
+        <div class="pd-plot-frame"><div id="pd-plot-placeholder">The graphical map appears here with every design.</div><img id="pd-plot" alt="Primer and variant track" hidden></div>
+      </section>
+    </div>
+  </div>
+</section>

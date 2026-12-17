@@ -4,9 +4,56 @@ from __future__ import annotations
 
 import csv
 import json
+from io import StringIO
 from pathlib import Path
 
 from .models import DesignResult
+
+
+PAIR_CSV_COLUMNS = [
+    "rank", "candidate_id", "forward_5to3", "reverse_5to3",
+    "forward_start_1based", "forward_end_1based", "reverse_start_1based",
+    "reverse_end_1based", "forward_tm_c", "reverse_tm_c", "forward_gc_percent",
+    "reverse_gc_percent", "amplicon_start_1based", "amplicon_end_1based",
+    "amplicon_bp", "genome_build", "chromosome", "genomic_amplicon_start_1based",
+    "genomic_amplicon_end_1based", "pair_penalty", "heterodimer_tm_c", "allele",
+    "specificity_status", "warnings",
+]
+
+
+def pairs_csv(result: DesignResult) -> str:
+    """One export row per primer pair, with both 5′→3′ sequences side by side."""
+    handle = StringIO(newline="")
+    writer = csv.DictWriter(handle, fieldnames=PAIR_CSV_COLUMNS, lineterminator="\n")
+    writer.writeheader()
+    for pair in result.pairs:
+        left, right = pair.forward, pair.reverse
+        if left.binding is None or right.binding is None:
+            continue
+        warnings = [*left.warnings, *right.warnings, *pair.warnings]
+        genomic = result.template.genomic_interval(pair.amplicon) if result.template else None
+        writer.writerow({
+            "rank": pair.rank, "candidate_id": pair.id,
+            "forward_5to3": left.sequence, "reverse_5to3": right.sequence,
+            "forward_start_1based": left.binding.start + 1, "forward_end_1based": left.binding.end,
+            "reverse_start_1based": right.binding.start + 1, "reverse_end_1based": right.binding.end,
+            "forward_tm_c": f"{left.tm:.2f}", "reverse_tm_c": f"{right.tm:.2f}",
+            "forward_gc_percent": f"{left.gc_percent:.2f}",
+            "reverse_gc_percent": f"{right.gc_percent:.2f}",
+            "amplicon_start_1based": pair.amplicon.start + 1,
+            "amplicon_end_1based": pair.amplicon.end,
+            "amplicon_bp": pair.amplicon.length,
+            "genome_build": genomic["build"] if genomic else "",
+            "chromosome": genomic["chromosome"] if genomic else "",
+            "genomic_amplicon_start_1based": genomic["start_1based"] if genomic else "",
+            "genomic_amplicon_end_1based": genomic["end_1based"] if genomic else "",
+            "pair_penalty": pair.primer3_penalty,
+            "heterodimer_tm_c": pair.heterodimer_tm,
+            "allele": left.allele or right.allele or "",
+            "specificity_status": result.specificity_status,
+            "warnings": "; ".join(warnings),
+        })
+    return handle.getvalue()
 
 
 def write_result(result: DesignResult, path: str | Path, format_name: str = "json") -> None:

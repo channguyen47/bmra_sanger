@@ -13,6 +13,7 @@ clients, or global mutable state.
 | `arms.py` | REF/ALT allele-end anchoring and deliberate mismatch choices |
 | `output.py` | JSON, TSV/CSV, and optional binding map |
 | `cli.py` | Command-line surface and one-based input conversion |
+| `api.py` | Stateless FastAPI adapter for the Hub panel |
 | `visualization.py` | Local variant TSV conversion and Matplotlib track figure |
 
 ## Coordinate contract
@@ -74,6 +75,9 @@ must not change candidate coordinate conventions.
 
 Every successful CLI invocation writes a PNG by default, alongside the data
 output. `plot_result` can be called from Python and writes PNG, SVG, or PDF.
+The API returns SVG directly for browser display and download. `pairs_csv`
+produces one row per primer pair with forward and reverse sequences side by
+side; the browser downloads exactly that CSV.
 Variant positions are converted to the oriented template's zero-based indices
 before plotting. For reference-backed templates, the x-axis uses ascending
 genomic one-based coordinates; negative-strand primer arrows reverse direction

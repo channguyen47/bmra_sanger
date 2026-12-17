@@ -1,7 +1,8 @@
 # BMRA Primer Design
 
-An offline, standalone Primer3-based Python CLI and importable engine. It does not
-query online databases, download references, or require a database or web server.
+An offline Primer3-based Python engine with a standalone CLI and a FastAPI
+service for the BMRA Hub panel. It does not query online databases, download
+references, or require a database.
 
 ## Install on Ubuntu
 
@@ -13,9 +14,29 @@ python3 -m venv .venv
 .venv/bin/python -m pip install pytest
 ```
 
-`primer3-py` is the sole runtime dependency. Package installation may use the
-Python package index; **running the app is offline**. Use an approved local wheel
+The package includes Primer3, Matplotlib, FastAPI, and Uvicorn dependencies.
+Package installation may use the Python package index; **running the app is
+offline**. Use an approved local wheel
 mirror or pre-downloaded wheels if installation must also be offline.
+
+## Hub panel and API
+
+The Hub panel accepts a genomic interval, pasted DNA, or FASTA; design mode,
+target/SNP coordinates, primer settings, and an optional local variant TSV.
+It calls `POST /api/primer_design/v1/design` and displays ranked forward/reverse
+pairs side by side, an amplicon detail, and a vector sequence map. The panel
+exports one row per pair as CSV and the graphic as SVG. There is no server-side
+run storage. `GET /api/primer_design/v1/health/ready` checks the configured
+reference and index.
+
+For local API development, after installing the package:
+
+```bash
+.venv/bin/uvicorn bmra_primer.api:app --host 127.0.0.1 --port 18105
+```
+
+The deployed API and Hub use the app-owned config and installer described in
+[deploy/README.md](deploy/README.md).
 
 ## Commands
 
@@ -27,7 +48,7 @@ second as reverse when reconstructing a pair on a template.
 bmra-primer scan --fasta apps/primer_design/examples/example.fa --out scan.json
 bmra-primer flanking --fasta apps/primer_design/examples/example.fa \
   --target 220:240 --variants apps/primer_design/examples/variants.tsv \
-  --out flanking.json --map flanking.txt
+  --out flanking.json --pairs-csv flanking_pairs.csv --map flanking.txt
 bmra-primer internal --fasta apps/primer_design/examples/example.fa \
   --target 100:400 --out internal.tsv --format tsv
 bmra-primer anchored --fasta apps/primer_design/examples/example.fa \

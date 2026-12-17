@@ -1,0 +1,72 @@
+#primer_design-page { --pd-ink:#17384a; --pd-muted:#647b88; --pd-border:#dce7e9; --pd-soft:#f4f9f8; --pd-teal:#087f82; --pd-coral:#d95646; color:var(--pd-ink); padding-bottom:3rem; }
+#primer_design-page [hidden] { display:none !important; }
+#primer_design-page .pd-heading { display:flex; justify-content:space-between; align-items:flex-start; gap:2rem; padding:1.5rem 0 1.8rem; }
+#primer_design-page .pd-eyebrow { color:var(--pd-teal); font-size:.73rem; font-weight:800; letter-spacing:.18em; margin-bottom:.55rem; }
+#primer_design-page .pd-heading h1 { margin:0; color:#123346; font-size:clamp(2rem,3vw,3rem); letter-spacing:-.045em; line-height:1.05; }
+#primer_design-page .pd-heading p { color:var(--pd-muted); font-size:1rem; max-width:55rem; margin:.65rem 0 0; }
+#primer_design-page .pd-offline { white-space:nowrap; display:inline-flex; align-items:center; gap:.5rem; color:#176d70; background:#e6f5f1; border:1px solid #c3e5db; border-radius:99px; padding:.52rem .8rem; font-weight:700; font-size:.78rem; }
+#primer_design-page .pd-offline::before { content:""; width:.52rem; height:.52rem; border-radius:50%; background:#1fa47e; box-shadow:0 0 0 3px #c7eee0; }
+#primer_design-page .pd-workspace { display:grid; grid-template-columns:minmax(315px,370px) minmax(0,1fr); gap:1.15rem; align-items:start; }
+#primer_design-page .pd-results { min-width:0; display:grid; gap:1.15rem; }
+#primer_design-page .pd-panel { background:#fff; border:1px solid var(--pd-border); border-radius:18px; box-shadow:0 10px 35px rgba(28,70,82,.055); }
+#primer_design-page .pd-form { padding:1.3rem; display:grid; gap:1rem; }
+#primer_design-page .pd-panel-heading { display:flex; align-items:flex-start; gap:.8rem; margin-bottom:.25rem; }
+#primer_design-page .pd-panel-heading h2, #primer_design-page .pd-section-title h2 { margin:0; font-size:1.08rem; color:var(--pd-ink); letter-spacing:-.015em; }
+#primer_design-page .pd-panel-heading p, #primer_design-page .pd-section-title p { margin:.22rem 0 0; font-size:.79rem; line-height:1.4; color:var(--pd-muted); }
+#primer_design-page .pd-step { display:grid; place-items:center; width:2.15rem; height:2.15rem; flex:none; border-radius:11px; background:#e5f4f2; color:var(--pd-teal); font-weight:800; font-size:.82rem; }
+#primer_design-page .pd-field { display:grid; gap:.37rem; min-width:0; color:#304f5c; font-size:.78rem; font-weight:750; }
+#primer_design-page .pd-field input, #primer_design-page .pd-field select, #primer_design-page .pd-field textarea { width:100%; box-sizing:border-box; border:1px solid #ccdadc; border-radius:10px; background:#fbfdfd; padding:.64rem .7rem; color:#17394b; font-family:inherit; font-size:.88rem; font-weight:500; line-height:1.35; outline:none; transition:border-color .18s,box-shadow .18s; }
+#primer_design-page .pd-field textarea { font-family:ui-monospace,SFMono-Regular,Consolas,monospace; resize:vertical; min-height:5rem; }
+#primer_design-page .pd-field input:focus, #primer_design-page .pd-field select:focus, #primer_design-page .pd-field textarea:focus { border-color:#18a1a0; box-shadow:0 0 0 3px rgba(24,161,160,.14); background:#fff; }
+#primer_design-page .pd-field input::placeholder, #primer_design-page .pd-field textarea::placeholder { color:#9aabb2; }
+#primer_design-page .pd-grid-two, #primer_design-page .pd-grid-three { display:grid; gap:.7rem; }
+#primer_design-page .pd-grid-two { grid-template-columns:repeat(2,minmax(0,1fr)); }
+#primer_design-page .pd-grid-three { grid-template-columns:repeat(3,minmax(0,1fr)); }
+#primer_design-page .pd-source-fields, #primer_design-page .pd-mode-fields { display:grid; gap:.8rem; padding:.8rem; background:var(--pd-soft); border:1px solid #e2eceb; border-radius:12px; }
+#primer_design-page .pd-help { margin:-.2rem 0 0; color:var(--pd-muted); font-size:.74rem; line-height:1.42; }
+#primer_design-page .pd-file-label { display:inline-flex; justify-content:center; align-items:center; width:fit-content; cursor:pointer; border:1px dashed #9dc4c4; border-radius:9px; color:var(--pd-teal); padding:.5rem .75rem; font-size:.78rem; font-weight:750; background:#fff; }
+#primer_design-page .pd-file-label:hover { background:#eaf7f5; }
+#primer_design-page .pd-file-label input { position:absolute; width:1px; height:1px; overflow:hidden; opacity:0; }
+#primer_design-page .pd-advanced { border-top:1px solid var(--pd-border); padding-top:.85rem; display:grid; gap:.7rem; }
+#primer_design-page .pd-advanced summary { cursor:pointer; font-size:.83rem; font-weight:750; color:#176f76; }
+#primer_design-page .pd-advanced[open] { padding-bottom:.15rem; }
+#primer_design-page .pd-advanced[open] > *:not(summary) { margin-top:.75rem; }
+#primer_design-page .pd-primary { border:0; border-radius:11px; padding:.8rem 1rem; color:#fff; background:linear-gradient(115deg,#087f82,#075f76); font-weight:800; font-size:.9rem; display:flex; justify-content:space-between; align-items:center; cursor:pointer; box-shadow:0 6px 14px rgba(7,103,115,.16); }
+#primer_design-page .pd-primary:hover { filter:brightness(1.08); transform:translateY(-1px); }
+#primer_design-page .pd-primary:disabled { opacity:.62; cursor:wait; transform:none; }
+#primer_design-page .pd-primary span:last-child { font-size:1.2rem; }
+#primer_design-page .pd-overview, #primer_design-page .pd-table-panel, #primer_design-page .pd-plot-panel { padding:1.2rem 1.35rem; }
+#primer_design-page .pd-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.8rem; margin:1rem 0; }
+#primer_design-page .pd-stats > div { background:linear-gradient(145deg,#f3faf8,#f9fcfc); border:1px solid #e2efee; border-radius:12px; padding:.72rem .85rem; display:grid; gap:.2rem; }
+#primer_design-page .pd-stats strong { color:#0b6772; font-size:1.42rem; letter-spacing:-.04em; line-height:1.1; }
+#primer_design-page .pd-stats span { color:var(--pd-muted); font-size:.73rem; font-weight:650; }
+#primer_design-page .pd-actions { display:flex; gap:.55rem; flex-wrap:wrap; }
+#primer_design-page .pd-actions button { border:1px solid #b8d2d1; border-radius:9px; padding:.55rem .75rem; background:#fff; color:#0c6770; font-weight:750; font-size:.78rem; cursor:pointer; }
+#primer_design-page .pd-actions button:hover:not(:disabled) { background:#e8f6f3; }
+#primer_design-page .pd-actions button:disabled { opacity:.46; cursor:not-allowed; }
+#primer_design-page .pd-section-title { display:flex; justify-content:space-between; align-items:start; gap:1rem; margin-bottom:.95rem; }
+#primer_design-page .pd-status { white-space:nowrap; border:1px solid #e3d8be; background:#fff9ec; color:#866b30; border-radius:99px; padding:.28rem .55rem; font-size:.7rem; font-weight:750; }
+#primer_design-page .pd-table-wrap { overflow:auto; border:1px solid var(--pd-border); border-radius:11px; }
+#primer_design-page .pd-table { width:100%; border-collapse:separate; border-spacing:0; font-size:.79rem; min-width:760px; }
+#primer_design-page .pd-table th { text-align:left; padding:.63rem .68rem; color:#476574; background:#f1f7f7; font-size:.69rem; letter-spacing:.045em; text-transform:uppercase; white-space:nowrap; border-bottom:1px solid var(--pd-border); }
+#primer_design-page .pd-table td { padding:.7rem .68rem; border-bottom:1px solid #edf2f2; vertical-align:middle; color:#244654; }
+#primer_design-page .pd-table tr:last-child td { border-bottom:0; }
+#primer_design-page .pd-table tbody tr[data-pair-id] { cursor:pointer; }
+#primer_design-page .pd-table tbody tr[data-pair-id]:hover, #primer_design-page .pd-table tbody tr.pd-selected { background:#edf8f5; }
+#primer_design-page .pd-table .pd-seq { font-family:ui-monospace,SFMono-Regular,Consolas,monospace; color:#164c65; font-weight:700; white-space:nowrap; letter-spacing:.015em; }
+#primer_design-page .pd-table .pd-reverse { color:#be5744; }
+#primer_design-page .pd-table .pd-rank { display:inline-grid; place-items:center; width:1.45rem; height:1.45rem; background:#e4f2f0; border-radius:6px; color:#087c7e; font-weight:800; }
+#primer_design-page .pd-table .pd-empty { text-align:center; color:var(--pd-muted); padding:2rem; }
+#primer_design-page .pd-pair-detail { border-top:1px solid #e5eeee; margin-top:1rem; padding-top:.8rem; font-size:.8rem; color:#45606c; }
+#primer_design-page .pd-pair-detail strong { color:#1a4658; }
+#primer_design-page .pd-pair-detail code { display:block; white-space:normal; overflow-wrap:anywhere; background:#f3f8f8; padding:.7rem; border-radius:8px; margin-top:.45rem; color:#22556b; }
+#primer_design-page .pd-legend { display:flex; gap:.35rem; align-items:center; color:var(--pd-muted); font-size:.72rem; white-space:nowrap; }
+#primer_design-page .pd-legend i { display:inline-block; width:.55rem; height:.55rem; border-radius:50%; margin-left:.3rem; }
+#primer_design-page .pd-forward-dot { background:#098e93; } #primer_design-page .pd-reverse-dot { background:#df6d50; }
+#primer_design-page .pd-plot-frame { border:1px solid #e5eeee; border-radius:13px; overflow:hidden; min-height:16rem; display:grid; place-items:center; background:#fbfdfc; }
+#primer_design-page #pd-plot { width:100%; height:auto; display:block; }
+#primer_design-page #pd-plot-placeholder { color:#7b929d; text-align:center; padding:2rem; font-size:.86rem; }
+#primer_design-page .pd-message { margin-bottom:1rem; padding:.8rem 1rem; background:#e8f6f2; border:1px solid #bee0d4; border-radius:10px; color:#166d64; font-weight:650; font-size:.84rem; }
+#primer_design-page .pd-message.error { background:#fff1ed; border-color:#f1c7ba; color:#a34135; }
+@media(max-width:1100px) { #primer_design-page .pd-workspace { grid-template-columns:1fr; } #primer_design-page .pd-form { grid-template-columns:repeat(2,minmax(0,1fr)); } #primer_design-page .pd-form > .pd-panel-heading, #primer_design-page .pd-form > .pd-advanced, #primer_design-page .pd-form > .pd-primary { grid-column:1/-1; } }
+@media(max-width:700px) { #primer_design-page .pd-heading { display:block; } #primer_design-page .pd-offline { margin-top:1rem; } #primer_design-page .pd-form { display:grid; grid-template-columns:1fr; } #primer_design-page .pd-form > * { grid-column:1/-1; } #primer_design-page .pd-stats { gap:.4rem; } #primer_design-page .pd-stats > div { padding:.6rem; } #primer_design-page .pd-stats strong { font-size:1.1rem; } #primer_design-page .pd-section-title { display:block; } #primer_design-page .pd-status, #primer_design-page .pd-legend { display:inline-flex; margin-top:.5rem; } }

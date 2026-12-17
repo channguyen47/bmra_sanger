@@ -12,7 +12,7 @@ from pathlib import Path
 from .arms import allele_primers
 from .engine import design, evaluate
 from .models import DesignConfig, Interval, Template
-from .output import binding_map, write_result
+from .output import binding_map, pairs_csv, write_result
 from .sequence import from_fasta, from_indexed_fasta, from_raw, one_based_interval
 from .visualization import plot_result, read_variants
 
@@ -57,6 +57,7 @@ def build_parser() -> argparse.ArgumentParser:
                             default=None, help=f"override {setting.name} from config")
     parser.add_argument("--out", required=True, help="output JSON, TSV, or CSV path")
     parser.add_argument("--format", choices=("json", "tsv", "csv"), default="json")
+    parser.add_argument("--pairs-csv", help="optional one-row-per-pair CSV with forward and reverse sequences")
     parser.add_argument("--map", dest="map_path", help="optional text binding map output")
     parser.add_argument("--variants", help="local TSV with position, label, important columns")
     parser.add_argument("--variant-coordinates", choices=("local", "genomic"),
@@ -126,6 +127,8 @@ def main(argv: list[str] | None = None) -> int:
             raise ValueError("plot and data output paths must differ")
         plot_result(result, plot_path, variants, target, args.plot_title, args.plot_max_lanes)
         write_result(result, args.out, args.format)
+        if args.pairs_csv:
+            Path(args.pairs_csv).write_text(pairs_csv(result), encoding="utf-8")
         if args.map_path:
             Path(args.map_path).write_text(binding_map(result) + "\n")
         print(f"{result.mode}: {len(result.primers)} primers, {len(result.pairs)} pairs -> {args.out}; plot -> {plot_path}")

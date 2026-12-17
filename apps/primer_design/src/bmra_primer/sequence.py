@@ -18,10 +18,14 @@ def from_raw(sequence: str, name: str = "input") -> Template:
 
 
 def from_fasta(path: str | Path, record_id: str | None = None) -> Template:
+    return from_fasta_text(Path(path).read_text(encoding="utf-8-sig"), record_id)
+
+
+def from_fasta_text(contents: str, record_id: str | None = None) -> Template:
     entries: list[tuple[str, str]] = []
     name: str | None = None
     parts: list[str] = []
-    for line in Path(path).read_text(encoding="utf-8-sig").splitlines():
+    for line in contents.lstrip("\ufeff").splitlines():
         if line.startswith(">"):
             if name is not None:
                 entries.append((name, "".join(parts)))

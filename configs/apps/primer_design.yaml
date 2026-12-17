@@ -1,0 +1,11 @@
+id: primer_design
+name: Primer Design
+description: Design and evaluate PCR primers with local GRCh38 and Primer3.
+host: 127.0.0.1
+port: 18105
+service_name: bmra-primer-design
+release_root: /opt/bmra/apps/primer_design/releases
+reference_fasta: /media/chnguyen47/BMRA_SSD/ref/hg38/hg38.fa
+genome_build: GRCh38
+max_template_bases: 10000
+max_body_size: 1m

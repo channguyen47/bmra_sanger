@@ -19,13 +19,18 @@ class FrontendBuilderTests(unittest.TestCase):
             module = output / "apps/inventory/vendor/tabulator/tabulator_esm.min.js"
             self.assertTrue(module.is_file())
             self.assertIn("tabulator_esm.min.js", (output / "apps/inventory/src/app.js").read_text())
+            self.assertTrue((output / "apps/primer_design/module.html").is_file())
+            self.assertTrue((output / "apps/primer_design/src/app.js").is_file())
+            self.assertTrue((output / "apps/primer_design/logo.png").is_file())
+            self.assertIn('"primer_design"', (output / "config.js").read_text())
+            self.assertIn('"logo": "/apps/primer_design/logo.png?v=', (output / "config.js").read_text())
 
     def test_two_app_manifest_and_files(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / "configs/apps").mkdir(parents=True)
             config = root / "configs/framework.yaml"
-            config.write_text((ROOT / "configs/framework.yaml").read_text().replace("modules: sanger,inventory,student_portal", "modules: sanger,sequence"))
+            config.write_text((ROOT / "configs/framework.yaml").read_text().replace("modules: sanger,inventory,student_portal,primer_design", "modules: sanger,sequence"))
             (root / "configs/apps/sanger.yaml").write_text((ROOT / "configs/apps/sanger.yaml").read_text())
             sequence_config = (ROOT / "configs/apps/inventory.yaml").read_text().replace("inventory", "sequence").replace("Inventory", "Sequence")
             (root / "configs/apps/sequence.yaml").write_text("\n".join(line for line in sequence_config.splitlines() if not line.startswith(("postgres_", "visible_columns_", "frontend_max_cell_length"))) + "\n")

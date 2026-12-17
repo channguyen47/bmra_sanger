@@ -1,6 +1,6 @@
 # BMRA Research & Genomics Tools Suite
 
-A modular monorepo for independent BMRA research applications. Sanger, Inventory, and the Student Project Portal have implemented APIs. [Primer Design](apps/primer_design/README.md) is a standalone offline Python CLI and library. The shared browser Hub provides the Overview and loads app-owned frontend modules. Other internal applications are documented placeholders. The portal's public demo and ingress deploy separately from the internal Hub.
+A modular monorepo for independent BMRA research applications. Sanger, Inventory, the Student Project Portal, and [Primer Design](apps/primer_design/README.md) have implemented APIs and Hub modules. Primer Design also provides a standalone offline Python CLI and library. The shared browser Hub provides the Overview and loads app-owned frontend modules. Other internal applications are documented placeholders. The portal's public demo and ingress deploy separately from the internal Hub.
 
 The current Sanger API and native HTML/CSS/JavaScript frontend support ApE/GenBank, FASTA, AB1/ABI and `.seq` imports; sequence and annotation display; AB1 chromatograms; same-length substitutions; project storage; and one-read reference alignment with forward/reverse-complement choice and terminal overhangs. These remain research tools, not clinical diagnostic software.
 
@@ -12,7 +12,7 @@ apps/
   sanger/frontend/      Sanger-owned browser module
   inventory/            Inventory API and browser module
   student_portal/       Project API, Hub curator module, public demo
-  primer_design/        Offline Primer3 CLI and reusable engine
+  primer_design/        Primer3 API, Hub panel, CLI and reusable engine
   hub/frontend/         Shared shell and Overview
   sequence, ngs, protocol, budget, catalog/  Planned apps
 packages/
@@ -119,13 +119,15 @@ bash apps/inventory/deploy/linux/setup.sh --dry-run
 sudo bash apps/inventory/deploy/linux/setup.sh
 bash apps/student_portal/deploy/linux/setup.sh --dry-run
 sudo bash apps/student_portal/deploy/linux/setup.sh
+bash apps/primer_design/deploy/linux/setup.sh --dry-run
+sudo bash apps/primer_design/deploy/linux/setup.sh
 sudo bash deploy/linux/publish-frontend.sh
 sudo bash deploy/linux/install-gateway.sh
 ```
 
-The Sanger installer builds an isolated API release under `/opt/bmra/apps/sanger/`, creates a dedicated service account, and enables `bmra-sanger.service` at boot. It binds `127.0.0.1:18102`, copies legacy `data/projects/` to `/srv/bmra/data/sanger/projects/` only when the target is empty, verifies checksums, and leaves the source unchanged. Use `--skip-legacy-data` to start with empty storage. See the [Linux deployment guide](deploy/linux/README.md) for gateway cutover and recovery.
+The Sanger installer builds an isolated API release under `/opt/bmra/apps/sanger/`, creates a dedicated service account, and enables `bmra-sanger.service` at boot. It binds `127.0.0.1:18102`, copies legacy `data/projects/` to `/srv/bmra/data/sanger/projects/` only when the target is empty, verifies checksums, and leaves the source unchanged. Use `--skip-legacy-data` to start with empty storage. Primer Design binds `127.0.0.1:18105` and uses a read-only mount of the local GRCh38 reference. See the [Linux deployment guide](deploy/linux/README.md) for gateway cutover and recovery.
 
-Complete each app's database setup before running its installer. Publish the Hub and enabled app modules with `sudo bash deploy/linux/publish-frontend.sh`. Generate the Nginx server block with `python3 deploy/linux/configure.py render-nginx`; `deploy/linux/install-gateway.sh` installs it after the API services move to loopback. It serves the static Hub and proxies Sanger, Inventory, and Student Portal API routes. The gateway currently permits only `10.10.20.0/24`; the central config can later add HTTPS and one shared password without changing app code. The publisher and gateway installer require every enabled API to pass readiness first. The portal's public demo uses a separate ingress described in its README.
+Complete each app's database setup before running its installer. Publish the Hub and enabled app modules with `sudo bash deploy/linux/publish-frontend.sh`. Generate the Nginx server block with `python3 deploy/linux/configure.py render-nginx`; `deploy/linux/install-gateway.sh` installs it after the API services move to loopback. It serves the static Hub and proxies all enabled app API routes. The gateway currently permits only `10.10.20.0/24`; the central config can later add HTTPS and one shared password without changing app code. The publisher and gateway installer require every enabled API to pass readiness first. The portal's public demo uses a separate ingress described in its README.
 
 The current Sanger backend retains a client-IP allowlist but has **no user authentication or project authorization**. Do not use it as a multiuser restricted-data service until verified identity, project permissions, HTTPS, audit, backups and restore testing are in place. Existing `data/raw/` files are tracked in Git; review their classification and repository access before wider distribution. Adding `data/raw/` to `.gitignore` prevents new files from being added accidentally but does not remove tracked files or Git history.
 
