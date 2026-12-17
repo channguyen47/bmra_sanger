@@ -1,0 +1,16 @@
+[build-system]
+requires = ["hatchling>=1.25,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "bmra-primer-design"
+version = "0.1.0"
+description = "Offline Primer3-based PCR primer design and evaluation"
+requires-python = ">=3.11"
+dependencies = ["primer3-py>=2.0,<3"]
+
+[project.scripts]
+bmra-primer = "bmra_primer.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/bmra_primer"]

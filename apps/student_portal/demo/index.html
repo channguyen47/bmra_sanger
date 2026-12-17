@@ -1,4 +1,15 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BMRA Student Research</title><link rel="stylesheet" href="style.css"></head><body>
-<header><a href="#">BMRA Student Research</a><p>Explore published student projects</p></header>
-<main><p id="message" role="status"></p><section id="gallery"><form id="search"><input name="q" type="search" placeholder="Search projects"><select name="research_status"><option value="">Any research status</option><option>planned</option><option>ongoing</option><option>completed</option></select><button>Search</button></form><div id="cards" class="grid"></div></section><article id="detail" hidden></article></main>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Student project directory</title><link rel="stylesheet" href="style.css"></head><body>
+<main class="student-portal">
+  <div class="portal-heading">
+    <div><p class="portal-eyebrow">Student research</p><h1>Student project directory</h1><p>Explore six simulated student research projects and their results.</p></div>
+    <span class="portal-demo-label">Public showcase</span>
+  </div>
+  <p id="portal-message" class="portal-message" role="status" hidden></p>
+  <div id="portal-gallery" class="portal-list-card">
+    <div class="portal-list-heading"><h2>Projects</h2><span id="portal-count"></span></div>
+    <div class="portal-table-scroll"><table class="portal-table"><thead><tr><th scope="col">#</th><th scope="col">Image</th><th scope="col">Project</th><th scope="col">Student</th><th scope="col">Supervisor</th><th scope="col">Year</th><th scope="col">Status</th><th scope="col"><span class="portal-sr-only">Action</span></th></tr></thead><tbody id="portal-projects"></tbody></table></div>
+  </div>
+  <div id="portal-detail" hidden></div>
+</main>
 <script src="config.js"></script><script type="module" src="app.js"></script></body></html>

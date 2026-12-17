@@ -1,6 +1,6 @@
 # BMRA Research & Genomics Tools Suite
 
-A modular monorepo for independent BMRA research applications. Sanger, Inventory, and the Student Project Portal have implemented APIs. The shared browser Hub provides the Overview and loads app-owned frontend modules. Other internal applications are documented placeholders. The portal's public demo and ingress deploy separately from the internal Hub.
+A modular monorepo for independent BMRA research applications. Sanger, Inventory, and the Student Project Portal have implemented APIs. [Primer Design](apps/primer_design/README.md) is a standalone offline Python CLI and library. The shared browser Hub provides the Overview and loads app-owned frontend modules. Other internal applications are documented placeholders. The portal's public demo and ingress deploy separately from the internal Hub.
 
 The current Sanger API and native HTML/CSS/JavaScript frontend support ApE/GenBank, FASTA, AB1/ABI and `.seq` imports; sequence and annotation display; AB1 chromatograms; same-length substitutions; project storage; and one-read reference alignment with forward/reverse-complement choice and terminal overhangs. These remain research tools, not clinical diagnostic software.
 
@@ -12,6 +12,7 @@ apps/
   sanger/frontend/      Sanger-owned browser module
   inventory/            Inventory API and browser module
   student_portal/       Project API, Hub curator module, public demo
+  primer_design/        Offline Primer3 CLI and reusable engine
   hub/frontend/         Shared shell and Overview
   sequence, ngs, protocol, budget, catalog/  Planned apps
 packages/
@@ -42,7 +43,7 @@ bash scripts/setup-dev.sh
 .venv/bin/python -m pytest -q
 ```
 
-These scripts are local test tools. The setup script creates `.venv` and installs `bmra_core`, `bmra_bio`, `bmra_contracts`, `bmra_sanger`, `bmra_inventory`, and `bmra_student_portal` in editable mode. It needs access to the declared Python packages. HTTP integration tests bind a temporary local loopback port and use synthetic data. The portal's six fictional project folders and importer are described in its [README](apps/student_portal/README.md).
+These scripts are local test tools. The setup script creates `.venv` and installs `bmra_core`, `bmra_bio`, `bmra_contracts`, `bmra_sanger`, `bmra_inventory`, `bmra_student_portal`, and `bmra_primer` in editable mode. It needs access to the declared Python packages. HTTP integration tests bind a temporary local loopback port and use synthetic data. The portal's six fictional project folders and importer are described in its [README](apps/student_portal/README.md).
 
 To start the Sanger API in a source checkout:
 

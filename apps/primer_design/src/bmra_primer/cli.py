@@ -1,0 +1,114 @@
+"""Command line interface. Public intervals are one-based and inclusive."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from dataclasses import fields
+from pathlib import Path
+
+from .arms import allele_primers
+from .engine import design, evaluate
+from .models import DesignConfig, Interval, Template
+from .output import binding_map, write_result
+from .sequence import from_fasta, from_indexed_fasta, from_raw, one_based_interval
+
+
+def _interval(value: str, template: Template) -> Interval:
+    try:
+        first, last = map(int, value.split(":"))
+    except (ValueError, TypeError) as exc:
+        raise ValueError("interval must be START:END (one-based inclusive)") from exc
+    return one_based_interval(first, last, template)
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="bmra-primer", description="Offline Primer3 PCR primer design")
+    parser.add_argument("mode", choices=("scan", "flanking", "internal", "anchored", "allele-specific", "evaluate"))
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--sequence", help="raw DNA sequence")
+    source.add_argument("--fasta", help="FASTA file")
+    source.add_argument("--reference", help="indexed reference FASTA with same-name .fai")
+    parser.add_argument("--record-id", help="record ID in a multi-record FASTA")
+    parser.add_argument("--chromosome")
+    parser.add_argument("--range", dest="genomic_range", help="genomic START:END, one-based inclusive")
+    parser.add_argument("--build", help="genome build label, e.g. GRCh38")
+    parser.add_argument("--strand", choices=("+", "-"), default="+")
+    parser.add_argument("--target", help="template START:END, one-based inclusive")
+    parser.add_argument("--left-window", help="allowed forward primer binding START:END")
+    parser.add_argument("--right-window", help="allowed reverse primer binding START:END")
+    parser.add_argument("--exclude", action="append", default=[], help="excluded START:END; repeatable")
+    parser.add_argument("--anchor", help="existing primer for anchored mode")
+    parser.add_argument("--anchor-orientation", choices=("forward", "reverse"), default="forward")
+    parser.add_argument("--primer", action="append", default=[], help="existing primer for evaluate; repeatable")
+    parser.add_argument("--snp", type=int, help="SNP position in template, one-based")
+    parser.add_argument("--ref", help="reference allele")
+    parser.add_argument("--alt", help="alternate allele")
+    parser.add_argument("--config", help="JSON config with DesignConfig field names")
+    for setting in fields(DesignConfig):
+        parser.add_argument("--" + setting.name.replace("_", "-"),
+                            dest="config_" + setting.name,
+                            type=int if isinstance(setting.default, int) else float,
+                            default=None, help=f"override {setting.name} from config")
+    parser.add_argument("--out", required=True, help="output JSON, TSV, or CSV path")
+    parser.add_argument("--format", choices=("json", "tsv", "csv"), default="json")
+    parser.add_argument("--map", dest="map_path", help="optional text binding map output")
+    return parser
+
+
+def _template(args: argparse.Namespace) -> Template | None:
+    if args.sequence:
+        return from_raw(args.sequence)
+    if args.fasta:
+        return from_fasta(args.fasta, args.record_id)
+    if args.reference:
+        if not (args.chromosome and args.genomic_range and args.build):
+            raise ValueError("--reference requires --chromosome, --range, and --build")
+        try:
+            start, end = map(int, args.genomic_range.split(":"))
+        except ValueError as exc:
+            raise ValueError("--range must be START:END") from exc
+        return from_indexed_fasta(args.reference, args.chromosome, start, end, args.build, args.strand)
+    return None
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    try:
+        settings = json.loads(Path(args.config).read_text()) if args.config else {}
+        if not isinstance(settings, dict):
+            raise ValueError("config must be a JSON object")
+        settings.update({setting.name: value for setting in fields(DesignConfig)
+                         if (value := getattr(args, "config_" + setting.name)) is not None})
+        config = DesignConfig(**settings)
+        template = _template(args)
+        if args.mode != "evaluate" and template is None:
+            raise ValueError("design requires --sequence, --fasta, or --reference")
+        target = _interval(args.target, template) if args.target and template else None
+        if args.mode == "evaluate":
+            if not args.primer:
+                raise ValueError("evaluate requires at least one --primer")
+            result = evaluate(args.primer, template, config)
+        elif args.mode == "allele-specific":
+            if args.snp is None or not args.ref or not args.alt:
+                raise ValueError("allele-specific requires --snp, --ref, and --alt")
+            result = allele_primers(template, args.snp - 1, args.ref, args.alt, config)
+        else:
+            result = design(template, args.mode, config, target,
+                            _interval(args.left_window, template) if args.left_window else None,
+                            _interval(args.right_window, template) if args.right_window else None,
+                            [_interval(value, template) for value in args.exclude],
+                            args.anchor, args.anchor_orientation)
+        write_result(result, args.out, args.format)
+        if args.map_path:
+            Path(args.map_path).write_text(binding_map(result) + "\n")
+        print(f"{result.mode}: {len(result.primers)} primers, {len(result.pairs)} pairs -> {args.out}")
+        return 0
+    except (ValueError, TypeError, RuntimeError, OSError, KeyError) as exc:
+        print(f"bmra-primer: {exc}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

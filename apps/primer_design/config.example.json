@@ -1,0 +1,23 @@
+{
+  "min_length": 18,
+  "opt_length": 20,
+  "max_length": 25,
+  "min_tm": 57.0,
+  "opt_tm": 60.0,
+  "max_tm": 63.0,
+  "min_gc": 20.0,
+  "max_gc": 80.0,
+  "gc_clamp": 0,
+  "product_min": 80,
+  "product_max": 500,
+  "max_homopolymer": 4,
+  "max_hairpin_tm": 45.0,
+  "max_homodimer_tm": 45.0,
+  "max_heterodimer_tm": 45.0,
+  "max_pair_tm_diff": 3.0,
+  "mv_conc": 50.0,
+  "dv_conc": 1.5,
+  "dntp_conc": 0.6,
+  "dna_conc": 50.0,
+  "num_return": 10
+}

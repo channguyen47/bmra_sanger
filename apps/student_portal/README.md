@@ -1,6 +1,6 @@
 # Student Project Portal
 
-Independent FastAPI service, Hub curator module, and separately publishable demo in `demo/`. The service uses the existing `bmra_ws` PostgreSQL database, but owns the `student_portal` schema and filesystem asset directory. No patient-level or confidential content belongs here.
+Independent FastAPI service, public read-only Hub module, and separately publishable demo in `demo/`. Both frontends show up to six published projects without a login. The service uses the existing `bmra_ws` PostgreSQL database, but owns the `student_portal` schema and filesystem asset directory. No patient-level or confidential content belongs here.
 
 ## API contract
 
@@ -43,9 +43,9 @@ Public gallery items include `thumbnail_asset_id` for the first published image.
    The migrations are additive; back up the database before applying them. The service never applies migrations automatically.
 3. Create `/etc/bmra/student_portal/pgpass` with two `host:port:database:user:password` entries for the admin and public roles, and `/etc/bmra/student_portal/admin_token` with a random token of at least 32 characters. Keep both outside Git. The installer makes them service-owned and mode `0600`.
 4. Set the non-secret listener, database identity, asset directory, and optional CORS origins in `configs/apps/student_portal.yaml`. Run `bash apps/student_portal/deploy/linux/setup.sh --dry-run`, then `sudo bash apps/student_portal/deploy/linux/setup.sh`. Check `/api/student_portal/v1/health/ready` on loopback.
-5. Publish the internal Hub using the existing `deploy/linux/publish-frontend.sh` and `deploy/linux/install-gateway.sh`. It serves the admin module through the intranet gateway. For a public demonstration, copy `demo/` to a separate static host, edit `demo/config.js` to point to the public API origin, and adapt `deploy/public-nginx.example.conf`. The public ingress exposes only GET project and asset routes; it must not proxy `/admin`, `/docs`, or internal BMRA APIs. Use HTTPS.
+5. Publish the Hub using the existing `deploy/linux/publish-frontend.sh` and `deploy/linux/install-gateway.sh`. Its student portal module uses only the public GET routes. For a separate public site, copy `demo/` to a static host, edit `demo/config.js` to point to the public API origin, and adapt `deploy/public-nginx.example.conf`. The public ingress exposes only GET project and asset routes; it must not proxy `/admin`, `/docs`, or internal BMRA APIs. Use HTTPS.
 
-The Hub currently has no user identity layer. Its portal editor therefore asks a curator for the service token, which stays in page memory. Restrict Hub access to trusted staff and issue a separate token per deployment. This is an MVP control, not an individual-user audit system. Rotate the token by changing the file and restarting the service. Back up the `student_portal` schema **and** the asset directory together and test restore before publishing real projects.
+The public portal has no administrator token prompt or editing controls. Administrative API routes still require the service token so public visitors cannot change projects. Keep that token with trusted curators, rotate it by changing the file and restarting the service, and back up the `student_portal` schema **and** the asset directory together.
 
 ## Synthetic seed projects
 

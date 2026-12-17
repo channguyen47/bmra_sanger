@@ -1,6 +1,6 @@
 id: student_portal
 name: Student project portal
-description: Curate student projects for public exhibition.
+description: Explore published student research projects and results.
 host: 127.0.0.1
 port: 8104
 service_name: bmra-student-portal

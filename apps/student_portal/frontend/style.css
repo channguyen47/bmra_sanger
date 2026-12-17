@@ -1,1 +1,60 @@
-.portal-panel{background:#fff;border:1px solid #d9e3e8;border-radius:12px;padding:1rem;margin:1rem 0;display:flex;flex-wrap:wrap;gap:.7rem;align-items:center}.portal-panel h2{width:100%;margin:0}.portal-panel form{display:flex;flex-wrap:wrap;gap:.5rem;width:100%}.portal-panel label{display:flex;flex-direction:column;gap:.2rem;min-width:160px}.portal-panel input,.portal-panel textarea,.portal-panel select{padding:.45rem;max-width:100%}#portal-project-form label{flex:1 1 220px}#portal-project-form label:has(textarea){flex-basis:100%}#portal-project-form textarea{width:100%}.portal-row{display:flex;gap:.5rem;align-items:center;border-top:1px solid #eee;padding:.45rem 0}.portal-row span{flex:1}.portal-empty{padding:1rem;background:#e8f4f7;border-left:4px solid #087b9a;border-radius:6px}.portal-hint{color:#536a76;font-size:.95rem}
+.student-portal{color:#14264b;font-size:13px}
+.student-portal *{box-sizing:border-box}
+.student-portal button{font:inherit;cursor:pointer}
+.portal-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:25px}
+.portal-eyebrow{margin:0 0 6px;color:#3676c9;font-size:11px;font-weight:800;letter-spacing:.11em;text-transform:uppercase}
+.portal-heading h1{font-size:27px;line-height:1.15;letter-spacing:-.035em;margin:0 0 6px;color:#10214a}
+.portal-heading p:last-child{margin:0;color:#61718c}
+.portal-demo-label{flex:none;border:1px solid #c8dfff;background:#eaf3ff;border-radius:7px;color:#1165ce;padding:8px 11px;font-weight:700}
+.portal-message{border-radius:8px;background:#fff1e9;color:#9c3c22;padding:12px 14px;margin:0 0 16px}
+.portal-list-card,.portal-detail-content,.portal-detail-nav{background:#fff;border:1px solid #e1e9f5;border-radius:11px;box-shadow:0 8px 22px #294e8310}
+.portal-list-card{overflow:hidden}
+.portal-list-heading{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid #e7edf7}
+.portal-list-heading h2{font-size:16px;margin:0;color:#142b55}
+.portal-list-heading span{color:#697c98;font-size:12px}
+.portal-table-scroll{overflow-x:auto}
+.portal-table{border-collapse:collapse;width:100%;min-width:820px;text-align:left}
+.portal-table th{background:#f5f8fe;color:#385273;font-size:11px;font-weight:800;white-space:nowrap;padding:10px 9px;border-bottom:1px solid #e2eaf6}
+.portal-table td{padding:9px;border-bottom:1px solid #edf1f8;color:#3b4e69;vertical-align:middle;line-height:1.35}
+.portal-table tbody tr:last-child td{border-bottom:0}
+.portal-table tbody tr:hover{background:#f8fbff}
+.portal-table td:nth-child(3){min-width:190px;max-width:260px}
+.portal-table td:nth-child(4),.portal-table td:nth-child(5){min-width:108px}
+.portal-index{color:#8798ae!important;width:30px}
+.portal-thumbnail{display:block;width:50px;height:42px;object-fit:cover;border-radius:6px;background:#e8f1fd}
+.portal-placeholder{display:grid;place-items:center;color:#5a8dd0;font-size:25px}
+.portal-title-button{border:0;background:none;color:#122b55;font-weight:750;text-align:left;padding:0;line-height:1.35}
+.portal-title-button:hover{text-decoration:underline;color:#0867d2}
+.portal-status{display:inline-block;border-radius:20px;padding:5px 8px;font-size:11px;font-weight:750;white-space:nowrap;background:#e9effa;color:#436487}
+.portal-status-completed{background:#dcf7e9;color:#1d7951}
+.portal-status-ongoing{background:#fff0d6;color:#a86606}
+.portal-view-button{border:1px solid #75abff;border-radius:6px;background:#fff;color:#006cec;padding:6px 9px;white-space:nowrap;font-weight:700!important}
+.portal-view-button:hover{background:#eaf3ff}
+.portal-empty{padding:24px!important;color:#6c7d94!important}
+.portal-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.portal-back{margin:0 0 18px;padding:7px 0;border:0;background:none;color:#126fda;font-weight:750!important}
+.portal-back:hover{text-decoration:underline}
+.portal-detail-heading{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:20px}
+.portal-detail-heading h2{font-size:24px;line-height:1.2;color:#10214a;margin:0}
+.portal-detail-layout{display:grid;grid-template-columns:210px minmax(0,1fr);align-items:start;gap:18px}
+.portal-detail-nav{padding:9px;display:grid;gap:5px}
+.portal-detail-nav button{border:0;background:none;text-align:left;color:#526783;padding:12px;border-radius:7px;font-weight:700}
+.portal-detail-nav button.active{background:#eaf3ff;color:#0966ce}
+.portal-detail-nav button:hover{background:#f1f6ff}
+.portal-detail-content{padding:24px;min-height:320px;color:#425572;line-height:1.6}
+.portal-detail-content h3{font-size:18px;color:#172c54;line-height:1.3;margin:0 0 14px}
+.portal-abstract{margin:0 0 22px}
+.portal-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:0 0 20px}
+.portal-fact{border:1px solid #e5edf7;border-radius:8px;background:#f8fbff;padding:12px}
+.portal-fact dt{font-size:11px;font-weight:800;color:#73849d;text-transform:uppercase;letter-spacing:.04em}
+.portal-fact dd{margin:5px 0 0;color:#263d60;font-weight:650}
+.portal-section{border-top:1px solid #e6edf6;padding-top:19px;margin-top:19px}
+.portal-section h3{font-size:15px;margin-bottom:9px}
+.portal-section p{margin:0;white-space:pre-wrap}
+.portal-assets{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.portal-asset{border:1px solid #e2eaf5;border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.portal-asset img{display:block;width:100%;max-height:170px;object-fit:contain;border-radius:5px;background:#f5f8fe}
+.portal-asset strong{color:#263d60}
+.portal-asset a,.portal-section>a{color:#096bd6;overflow-wrap:anywhere}
+.portal-section>a{display:block;margin:6px 0}
+@media(max-width:700px){.portal-heading{display:block}.portal-demo-label{display:inline-block;margin-top:13px}.portal-detail-layout{grid-template-columns:1fr}.portal-detail-nav{display:flex}.portal-detail-nav button{flex:1;text-align:center}.portal-facts{grid-template-columns:1fr}.portal-detail-content{padding:17px}}

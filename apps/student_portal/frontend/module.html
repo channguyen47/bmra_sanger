@@ -1,27 +1,12 @@
-<section id="student_portal-page" class="page">
-  <div class="page-heading"><div><div class="hero-eyebrow">RESEARCH EXHIBITION</div><h1>Student projects</h1><p class="lead">Curate projects and choose what appears publicly. Upload only approved, nonconfidential material.</p></div></div>
-  <div id="portal-message" class="message" role="status" hidden></div>
-  <div class="portal-panel">
-    <label>Administrator token <input id="portal-token" type="password" autocomplete="off" placeholder="Paste service token"></label>
-    <button id="portal-connect" type="button">Connect</button>
-    <button id="portal-new" type="button" disabled>New project</button>
-    <label>Project <select id="portal-projects"></select></label>
+<section id="student_portal-page" class="page student-portal">
+  <div class="portal-heading">
+    <div><p class="portal-eyebrow">Student research</p><h1>Student project directory</h1><p>Explore six simulated student research projects and their results.</p></div>
+    <span class="portal-demo-label">Public showcase</span>
   </div>
-  <p id="portal-empty" class="portal-empty" hidden>No projects have been added yet. Select <strong>New project</strong> to enter one, or run the documented seed import on the server to load the six synthetic examples.</p>
-  <p class="portal-hint">Choose a project to edit it. Save its metadata first, then add people, sections and files. Publish the project and each file you want visitors to see.</p>
-  <form id="portal-project-form" class="portal-panel" hidden>
-    <h2>Project metadata</h2>
-    <label>Title <input name="title" required maxlength="250"></label>
-    <label>Slug <input name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*"></label>
-    <label>Abstract <textarea name="abstract" rows="4"></textarea></label>
-    <label>Research status <select name="research_status"><option>planned</option><option selected>ongoing</option><option>completed</option></select></label>
-    <label>Start date <input name="start_date" type="date"></label><label>End date <input name="end_date" type="date"></label>
-    <button type="submit">Save project</button><button type="button" id="portal-publish">Publish project</button><button type="button" id="portal-delete">Delete project</button>
-  </form>
-  <div id="portal-extras" hidden>
-    <div class="portal-panel"><h2>People and roles</h2><form id="portal-person-form"><input name="name" placeholder="Full name" required><input name="affiliation" placeholder="Affiliation"><input name="academic_title" placeholder="Academic title"><button>Add person</button></form><form id="portal-member-form"><select name="person_id" required></select><select name="role"><option>student</option><option>supervisor</option><option>collaborator</option></select><button>Add to project</button></form><div id="portal-members"></div></div>
-    <div class="portal-panel"><h2>Sections</h2><form id="portal-section-form"><input name="heading" placeholder="Heading" required><textarea name="body_markdown" placeholder="Markdown content" rows="4"></textarea><button>Add section</button></form><div id="portal-sections"></div></div>
-    <div class="portal-panel"><h2>Links</h2><form id="portal-link-form"><input name="label" placeholder="Label" required><input name="url" type="url" placeholder="https://..." required><button>Add link</button></form><div id="portal-links"></div></div>
-    <div class="portal-panel"><h2>Documents and images</h2><form id="portal-asset-form"><input name="label" placeholder="Display label" required><select name="kind"><option>document</option><option>image</option><option>graphic</option><option>poster</option><option>supplement</option></select><input name="file" type="file" accept=".pdf,.docx,.png,.jpg,.jpeg,.webp" required><button>Upload</button></form><div id="portal-assets"></div></div>
+  <p id="portal-message" class="portal-message" role="status" hidden></p>
+  <div id="portal-gallery" class="portal-list-card">
+    <div class="portal-list-heading"><h2>Projects</h2><span id="portal-count"></span></div>
+    <div class="portal-table-scroll"><table class="portal-table"><thead><tr><th scope="col">#</th><th scope="col">Image</th><th scope="col">Project</th><th scope="col">Student</th><th scope="col">Supervisor</th><th scope="col">Year</th><th scope="col">Status</th><th scope="col"><span class="portal-sr-only">Action</span></th></tr></thead><tbody id="portal-projects"></tbody></table></div>
   </div>
+  <div id="portal-detail" hidden></div>
 </section>
