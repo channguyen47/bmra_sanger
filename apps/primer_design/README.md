@@ -26,7 +26,8 @@ second as reverse when reconstructing a pair on a template.
 ```bash
 bmra-primer scan --fasta apps/primer_design/examples/example.fa --out scan.json
 bmra-primer flanking --fasta apps/primer_design/examples/example.fa \
-  --target 220:240 --out flanking.json --map flanking.txt
+  --target 220:240 --variants apps/primer_design/examples/variants.tsv \
+  --out flanking.json --map flanking.txt
 bmra-primer internal --fasta apps/primer_design/examples/example.fa \
   --target 100:400 --out internal.tsv --format tsv
 bmra-primer anchored --fasta apps/primer_design/examples/example.fa \
@@ -51,20 +52,46 @@ templates. Reported Tm is the primer's ordinary Tm, **not** a mismatched
 primer-template Tm. Mismatch-dependent amplification must be validated
 experimentally.
 
-To fetch a region from a local indexed reference FASTA, prepare the FASTA and
-`.fai` manually (for example with `samtools faidx`) and run:
+The default reference is
+`/media/chnguyen47/BMRA_SSD/ref/hg38/hg38.fa` (GRCh38), with its existing
+`hg38.fa.fai` index. To fetch a region, run:
 
 ```bash
-bmra-primer flanking --reference /data/GRCh38.fa --chromosome chr1 \
-  --range 100001:100600 --build GRCh38 --strand + \
+bmra-primer flanking --chromosome chr1 \
+  --range 100001:100600 --strand + \
   --target 280:300 --out result.json
 ```
+
+Use `--reference /path/to/reference.fa --build BUILD` to select another indexed
+FASTA. `BMRA_PRIMER_REFERENCE` and `BMRA_PRIMER_BUILD` can set defaults for a
+different machine. The app does not download or alter reference files. A custom
+FASTA needs a same-name `.fai` index (for example from `samtools faidx`).
 
 `--range` is genomic one-based inclusive. `--target`, binding windows, SNP
 positions, and excluded regions are **local positions in the fetched oriented
 template**, not genomic coordinates. For a negative-strand request, the fetched
 sequence is reverse complemented before local positions are interpreted. JSON
 includes genomic binding coordinates with build and strand labels.
+
+Every successful CLI run also writes a track figure next to the result, such as
+`flanking.png`. It shows variant density, all supplied variants, important
+variants or the target, and ranked primer arrows with pair amplicons. Use
+`--plot figure.svg` or `--plot figure.pdf` for another path or vector format,
+`--plot-title` for a custom title, and `--plot-max-lanes` to change the visible
+candidate count. The figure is saved automatically, including for Evaluate
+without a template (where it shows a primer summary table).
+
+The optional `--variants` file is tab-separated with a required `position`
+column and optional `label` and `important` columns. `important` accepts
+`1/0`, `true/false`, or `yes/no`. Positions are one-based. They default to
+local template coordinates for raw/FASTA input and genomic coordinates for
+reference input; set `--variant-coordinates local|genomic` explicitly when needed.
+The allele-specific SNP appears on the important track even without a variant
+file. No external variant service is queried.
+
+Example generated from the bundled synthetic FASTA and variants:
+
+![Example primer and variant tracks](examples/example_track.png)
 
 Use `--config apps/primer_design/config.example.json` to set design parameters.
 The file is JSON; keys match the `DesignConfig` Python fields. Every setting also

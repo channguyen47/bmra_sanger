@@ -7,7 +7,7 @@ name = "bmra-primer-design"
 version = "0.1.0"
 description = "Offline Primer3-based PCR primer design and evaluation"
 requires-python = ">=3.11"
-dependencies = ["primer3-py>=2.0,<3"]
+dependencies = ["primer3-py>=2.0,<3", "matplotlib>=3.8,<4"]
 
 [project.scripts]
 bmra-primer = "bmra_primer.cli:main"

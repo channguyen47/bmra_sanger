@@ -13,6 +13,7 @@ clients, or global mutable state.
 | `arms.py` | REF/ALT allele-end anchoring and deliberate mismatch choices |
 | `output.py` | JSON, TSV/CSV, and optional binding map |
 | `cli.py` | Command-line surface and one-based input conversion |
+| `visualization.py` | Local variant TSV conversion and Matplotlib track figure |
 
 ## Coordinate contract
 
@@ -33,6 +34,12 @@ Primer binding output also identifies the strand on which the primer sequence
 aligns (`primer_sequence_strand`); reverse primers align opposite the oriented
 template strand.
 Raw and unlabelled FASTA sequences have no genomic mapping.
+
+For CLI genomic requests, the default GRCh38 FASTA is
+`/media/chnguyen47/BMRA_SSD/ref/hg38/hg38.fa`. `--reference` or
+`BMRA_PRIMER_REFERENCE` overrides it; custom builds must be labeled with
+`--build` or `BMRA_PRIMER_BUILD`. Raw and FASTA modes never load the default
+reference.
 
 ## Modes
 
@@ -62,3 +69,13 @@ enumeration in Evaluate does not constitute genome-wide specificity. A future
 `specificity.py` adapter can use local BLAST+ and an indexed reference, updating
 the status only when screening has actually run. It must remain optional and
 must not change candidate coordinate conventions.
+
+## Visualization
+
+Every successful CLI invocation writes a PNG by default, alongside the data
+output. `plot_result` can be called from Python and writes PNG, SVG, or PDF.
+Variant positions are converted to the oriented template's zero-based indices
+before plotting. For reference-backed templates, the x-axis uses ascending
+genomic one-based coordinates; negative-strand primer arrows reverse direction
+on that axis. The figure does not imply that variants were screened for primer
+binding unless a local variant file was provided.

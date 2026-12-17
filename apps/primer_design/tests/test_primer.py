@@ -4,10 +4,11 @@ import random
 import pytest
 
 from bmra_primer.arms import allele_primers, mismatch_count
-from bmra_primer.cli import main
+from bmra_primer.cli import _template, build_parser, main
 from bmra_primer.engine import design, evaluate
 from bmra_primer.models import DesignConfig, Interval, Template
 from bmra_primer.sequence import from_fasta, from_indexed_fasta, reverse_complement
+from bmra_primer.visualization import _primer_endpoints, read_variants
 
 
 @pytest.fixture
@@ -32,6 +33,24 @@ def test_indexed_fasta_negative_strand(tmp_path):
     record = from_indexed_fasta(fasta, "chr1", 2, 8, "GRCh38", "-")
     assert record.sequence == reverse_complement("CGTTGCA")
     assert record.genomic_interval(Interval(0, 2))["start_1based"] == 7
+
+
+def test_default_reference_for_genomic_request(tmp_path, monkeypatch):
+    import bmra_primer.cli as cli
+
+    fasta = tmp_path / "hg38.fa"
+    fasta.write_bytes(b">chr1\nACGTT\nGCAAA\n")
+    (tmp_path / "hg38.fa.fai").write_text("chr1\t10\t6\t5\t6\n")
+    monkeypatch.setattr(cli, "DEFAULT_REFERENCE_FASTA", fasta)
+    monkeypatch.delenv("BMRA_PRIMER_REFERENCE", raising=False)
+    monkeypatch.delenv("BMRA_PRIMER_BUILD", raising=False)
+    args = build_parser().parse_args(["scan", "--chromosome", "chr1", "--range", "2:8",
+                                      "--out", str(tmp_path / "result.json")])
+    record = _template(args)
+    assert record.sequence == "CGTTGCA"
+    assert record.genome_build == "GRCh38"
+    assert record.genomic_start == 1
+    assert _template(build_parser().parse_args(["evaluate", "--out", str(tmp_path / "x.json")])) is None
 
 
 def test_fasta_record_selection_and_invalid_inputs(tmp_path):
@@ -93,6 +112,22 @@ def test_evaluate_and_cli_json(tmp_path, template):
     assert main(["scan", "--sequence", template.sequence, "--out", str(output)]) == 0
     data = json.loads(output.read_text())
     assert data["mode"] == "scan" and data["specificity_status"] == "not_screened"
+    assert output.with_suffix(".png").read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
     assert main(["scan", "--sequence", template.sequence, "--num-return", "3",
                  "--out", str(output)]) == 0
     assert len(json.loads(output.read_text())["primers"]) == 6
+
+
+def test_variant_coordinates_and_reverse_direction(tmp_path):
+    template = Template("chr1:101-110", "TTTGC AACGT".replace(" ", ""),
+                        "chr1", "GRCh38", 100, "-")
+    variants = tmp_path / "variants.tsv"
+    variants.write_text("position\tlabel\timportant\n110\tSNP\t1\n103\t\t0\n")
+    loaded = read_variants(variants, template, "genomic")
+    assert [(variant.position, variant.important) for variant in loaded] == [(0, True), (7, False)]
+    primer = evaluate(["TTTGCAACGT"], template).primers[0]
+    assert primer.orientation == "forward"
+    assert _primer_endpoints(template, primer) == (110, 101)
+    variants.write_text("position\n111\n")
+    with pytest.raises(ValueError, match="outside"):
+        read_variants(variants, template, "genomic")
